@@ -37,6 +37,12 @@
   var lastData = null;
   var cacheFocus = null;
   var cacheWeek = null;
+  // cacheWeek（今週の予定。今週のHLの週末予定ボード等が読む）は5分ごとの load() では更新されない
+  // （load() は cacheFocus / cacheWeekTl に入れる）。取得時刻を持ち、古ければ取り直す。
+  var WEEK_CACHE_TTL_MS = 5 * 60 * 1000;
+  var WEEK_RETRY_MS = 60 * 1000;
+  var weekFetchedAt = 0;
+  var weekTriedAt = 0;
   var cacheWeekTl = null;
   var kioskOn = false;
   var kioskPaused = false;
@@ -5493,14 +5499,22 @@
     return false;
   }
   function prefetchWeek() {
-    if (currentWeekCacheOk(cacheWeek) || fetchLock || !window.SonyBridge || !SonyBridge.fetchDashboard) return;
+    if (fetchLock || !window.SonyBridge || !SonyBridge.fetchDashboard) return;
+    var now = Date.now();
+    var have = currentWeekCacheOk(cacheWeek);
+    if (have && now - weekFetchedAt < WEEK_CACHE_TTL_MS) return;
+    if (weekTriedAt && now - weekTriedAt < WEEK_RETRY_MS) return;
+    weekTriedAt = now;
     requestDashboard(0, function (err, data) {
       if (err || !data || data.error) return;
       if ((parseInt(data.week_offset, 10) || 0) === 0) {
         if (data.briefing) homeBriefing = data.briefing;
         if (data.transit) homeTransit = data.transit;
       }
-      if (data.days && data.days.length >= 7) cacheWeek = data;
+      if (data.days && data.days.length >= 7) {
+        cacheWeek = data;
+        weekFetchedAt = Date.now();
+      }
       if (isWeekHeadPage(pageKey)) renderWeekHeadline();
       if (isTakumiPage(pageKey)) renderTakumi();
       if (isBriefPage(pageKey)) renderBriefing();
@@ -5559,7 +5573,7 @@
     prefetchWeek();
     clearKioskTimer();
     onKioskPageReady(kioskKey);
-    appLog({ event: "kiosk_on", v: "0.3.188" });
+    appLog({ event: "kiosk_on", v: "0.3.193" });
   }
   window.DashPhoneStart = function () {
     phoneWantSpeak = true;
@@ -6683,6 +6697,7 @@
     if (prevDay && prevDay !== day) {
       appLog({ event: "day_roll", from: prevDay, to: day });
       cacheWeek = null;
+      weekTriedAt = 0;
       cacheWeekTl = null;
       cacheFocus = null;
       homeBriefing = null;
@@ -6691,7 +6706,7 @@
       if (isTakumiPage(pageKey)) renderTakumi();
     }
     clockDay = day;
-    if (prevDay && !currentWeekCacheOk(cacheWeek)) prefetchWeek();
+    if (prevDay) prefetchWeek();
     var h = n.getHours();
     $("night").hidden = !(h >= 23 || h < 6);
     applyTheme(h);
