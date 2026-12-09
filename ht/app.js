@@ -591,6 +591,10 @@
       el.innerHTML = '<div class="study-note">試験期間外です</div>';
       return;
     }
+    if (studyData.examOver && !studyDebug()) {
+      el.innerHTML = '<div class="study-note">試験は終了しました</div>';
+      return;
+    }
     var items = studyTodaySpeakItems();
     var n = items.length;
     el.innerHTML = '<div class="study-today-only dens-' + studyTodayDens(n) + '"><h2>今日のやること<span class="hint">' + n + "件</span></h2>" +
@@ -795,6 +799,7 @@
   }
   function studySpeakText() {
     if (!studyActive()) return "";
+    if (studyData && studyData.examOver) return ""; // 試験終了後は最終日の残課題を読み続けない
     if (!isPhone()) return ""; // TV・PC の試験Result は読み上げない（読み上げは iPhone の「今日のやること」のみ）
     var items = studyTodaySpeakItems();
     if (!items.length) return "";
@@ -5573,7 +5578,7 @@
     prefetchWeek();
     clearKioskTimer();
     onKioskPageReady(kioskKey);
-    appLog({ event: "kiosk_on", v: "0.3.193" });
+    appLog({ event: "kiosk_on", v: "0.3.194" });
   }
   window.DashPhoneStart = function () {
     phoneWantSpeak = true;
