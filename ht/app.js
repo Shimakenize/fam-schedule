@@ -104,7 +104,8 @@
     week: { title: "週TL", sub: "TIMELINE" },
     study: { title: "試験Result", sub: "RESULT" },
     standings: { title: "順位", sub: "順位" },
-    takumi: { title: "Takumi", sub: "TAKUMI" }
+    takumi: { title: "Takumi", sub: "TAKUMI" },
+    winter: { title: "冬休み", sub: "WINTER" }
   };
   var studyData = null;
   var studyLoadErr = "";
@@ -226,6 +227,7 @@
       hidePageBtn("btn-week", true);
       hidePageBtn("btn-standings", true);
       hidePageBtn("btn-takumi", true);
+      hidePageBtn("btn-winter", true);
       hidePageBtn("btn-study", false);
       return;
     }
@@ -248,6 +250,7 @@
     packed = insertStudyPages(packed.keys, packed.btns);
     packed = insertStandingsPages(packed.keys, packed.btns);
     packed = insertTakumiPages(packed.keys, packed.btns);
+    packed = insertWinterPages(packed.keys, packed.btns);
     PAGE_KEYS = packed.keys;
     PAGE_BTNS = packed.btns;
     var tb = $("btn-tomo");
@@ -262,6 +265,7 @@
     if (sb) sb.hidden = !studyPagesOn();
     hidePageBtn("btn-standings", isPhone());
     hidePageBtn("btn-takumi", !takumiAvailable());
+    hidePageBtn("btn-winter", !winterPageOn());
   }
   function filterSelMax() {
     rebuildPageLists();
@@ -1508,6 +1512,191 @@
     if (evs.length) out += word + "の行事です。" + evs.join("。") + "。";
     else out += word + "の行事はありません。";
     return out;
+  }
+/* ===== 冬休み特設View 共通描画（REGALIA_schedule_management / Sony_HomeTerminal で同一コード）===== */
+  var WT_W = ["日", "月", "火", "水", "木", "金", "土"];
+  var WT_HOL = { "2027-01-01": 1 };
+  function wtPad(n) { return ("0" + n).slice(-2); }
+  function wtIsoAdd(iso, n) {
+    var p = iso.split("-");
+    var d = new Date(+p[0], +p[1] - 1, +p[2] + n);
+    return d.getFullYear() + "-" + wtPad(d.getMonth() + 1) + "-" + wtPad(d.getDate());
+  }
+  function wtDow(iso) { var p = iso.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]).getDay(); }
+  function wtFmt(m) { return Math.floor(m / 60) + ":" + wtPad(m % 60); }
+  function wtEsc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+    });
+  }
+  function wtKind(k) {
+    k = String(k || "");
+    var l = k.toLowerCase();
+    if (l === "tr" || k === "練習") return "tr";
+    if (k === "塾") return "juku";
+    if (k === "合宿") return "camp";
+    if (l === "match" || k === "試合") return "match";
+    return "other";
+  }
+  function wtJukuSub(t) {
+    t = String(t || "");
+    if (/英/.test(t)) return " wt-eng";
+    if (/数/.test(t)) return " wt-math";
+    if (/国/.test(t)) return " wt-jp";
+    if (/理/.test(t)) return " wt-sci";
+    if (/社/.test(t)) return " wt-soc";
+    return "";
+  }
+  // 期間(from,to)の日付配列
+  function wtDays(from, to) {
+    var out = [];
+    var d = from;
+    while (d <= to && out.length < 60) { out.push(d); d = wtIsoAdd(d, 1); }
+    return out;
+  }
+  // 重なる予定を横に分割（レーン割当）
+  function wtLanes(list) {
+    list.sort(function (a, b) { return a.start - b.start || a.end - b.end; });
+    var clusters = [];
+    var cur = null;
+    list.forEach(function (it) {
+      if (!cur || it.start >= cur.end) { cur = { end: it.end, items: [] }; clusters.push(cur); }
+      cur.items.push(it);
+      if (it.end > cur.end) cur.end = it.end;
+    });
+    clusters.forEach(function (cl) {
+      var lanes = [];
+      cl.items.forEach(function (it) {
+        var i = 0;
+        while (i < lanes.length && lanes[i] > it.start) i++;
+        lanes[i] = it.end;
+        it.lane = i;
+      });
+      cl.items.forEach(function (it) { it.lanes = lanes.length; });
+    });
+    return list;
+  }
+  function wtColHtml(items, o) {
+    var span = o.h1 - o.h0;
+    var h = "";
+    var off = !items.length;
+    wtLanes(items).forEach(function (it) {
+      var s = Math.max(it.start, o.h0 * 60);
+      var e = Math.min(Math.max(it.end, it.start + 30), o.h1 * 60);
+      var top = (s - o.h0 * 60) / (span * 60) * 100;
+      var ht = (e - s) / (span * 60) * 100;
+      var w = 100 / it.lanes;
+      var cls = "wt-ev wt-k-" + it.kind + (it.kind === "juku" ? wtJukuSub(it.title) : "") + (it.cancel ? " wt-cancel" : "");
+      h += '<div class="' + cls + '" style="top:' + top.toFixed(2) + "%;height:" + ht.toFixed(2) + "%;left:calc(" + (w * it.lane).toFixed(2) + "% + 2px);width:calc(" + w.toFixed(2) + '% - 4px)">' +
+        "<b>" + wtEsc(it.title) + "</b>" +
+        '<span class="wt-t">' + wtFmt(it.start) + "–" + wtFmt(it.end) + "</span>" +
+        (it.sub ? '<span class="wt-s">' + wtEsc(it.sub) + "</span>" : "") + "</div>";
+    });
+    if (off) h += '<div class="wt-offtxt">' + (o.print ? "" : "予定なし") + "</div>";
+    return '<div class="wt-col' + (off ? " wt-off" : "") + '">' + h + "</div>";
+  }
+  // 1段分（days配列）のタイムライン
+  function wtTierHtml(days, byDay, o) {
+    var span = o.h1 - o.h0;
+    var h = '<div class="wt-tl" style="--n:' + days.length + ";--hn:" + span + '">';
+    h += '<div class="wt-hd wt-corner"></div>';
+    days.forEach(function (d) {
+      var w = wtDow(d);
+      var c = WT_HOL[d] || w === 0 ? " wt-sun" : w === 6 ? " wt-sat" : "";
+      var t = d === o.today ? " wt-today" : "";
+      var p = d.split("-");
+      var tag = d === o.from ? " ・開始" : d === o.to ? " ・最終" : "";
+      h += '<div class="wt-hd' + c + t + '"><div class="wt-d">' + (+p[1]) + "/" + (+p[2]) + '</div><div class="wt-w">' + WT_W[w] + tag + "</div></div>";
+    });
+    h += '<div class="wt-hours">';
+    for (var t = o.h0; t <= o.h1; t += 2) {
+      h += '<span style="top:' + ((t - o.h0) / span * 100).toFixed(2) + '%">' + t + "</span>";
+    }
+    h += "</div>";
+    days.forEach(function (d) { h += wtColHtml((byDay[d] || []).slice(), o); });
+    return h + "</div>";
+  }
+  // items: {date,start,end,kind,title,sub,cancel}  o: {from,to,today,h0,h1,perTier,print}
+  function wtBuild(items, o) {
+    var days = wtDays(o.from, o.to);
+    var byDay = {};
+    items.forEach(function (it) { (byDay[it.date] = byDay[it.date] || []).push(it); });
+    var per = o.perTier || days.length;
+    var html = "";
+    for (var i = 0; i < days.length; i += per) {
+      html += '<div class="wt-tier">' + wtTierHtml(days.slice(i, i + per), byDay, o) + "</div>";
+    }
+    return html;
+  }
+  
+  // ---- 冬休みページ（2026-12-10。12/20〜1/6だけ表示。1ページで12日間を一覧） ----
+  var WINTER_FROM = "2026-12-26";
+  var WINTER_TO = "2027-01-06";
+  var WINTER_SHOW_FROM = "2026-12-20";
+  var winterData = null;
+  var winterLoadErr = "";
+  var winterLoadedAt = 0;
+  var winterLoading = false;
+  function winterPageOn() {
+    if (isPhone()) return false;
+    try {
+      if (new URLSearchParams(window.location.search || "").get("winter") === "1") return true;
+    } catch (e) {}
+    var t = todayStr();
+    return t >= WINTER_SHOW_FROM && t <= WINTER_TO;
+  }
+  function isWinterPage(k) { return parentPage(k) === "winter"; }
+  function insertWinterPages(keys, btns) {
+    if (!winterPageOn()) return { keys: keys, btns: btns };
+    return { keys: keys.slice().concat(["winter"]), btns: btns.slice().concat(["btn-winter"]) };
+  }
+  function loadWinter() {
+    if (winterLoading || !window.SonyBridge || !SonyBridge.fetchDashboard) return;
+    winterLoading = true;
+    requestDashboard(900, function (err, data) {
+      winterLoading = false;
+      if (err || !data || data.error || !data.winter) {
+        winterLoadErr = String(err || (data && data.error) || "fail");
+        if (isWinterPage(pageKey)) renderWinter();
+        return;
+      }
+      winterData = data;
+      winterLoadErr = "";
+      winterLoadedAt = Date.now();
+      if (isWinterPage(pageKey)) renderWinter();
+    });
+  }
+  function winterItems(events) {
+    var items = [];
+    (events || []).forEach(function (ev) {
+      var d = eventIso(ev);
+      if (d < WINTER_FROM || d > WINTER_TO) return;
+      var kind = wtKind(canonicalKind(ev.event_kind || ev.kind));
+      var f = categoryFlags(ev.category_code || ev.category || "");
+      // 表示対象: 拓実=U-13＋全体＋塾（U-14/U-15だけの予定は出さない）
+      if (!(kind === "juku" || f.hasU13 || f.isAll)) return;
+      var r = displayRange(ev);
+      if (!r) return;
+      var title = ev.title || (kind === "tr" ? "練習" : "");
+      if (kind === "tr") title = "練習" + (ev.title && ev.title !== "練習" ? " " + ev.title : "");
+      if (kind === "match" && title) title = "vs " + String(title).replace(/^vs\s*/i, "");
+      var sub = ev.venue || "";
+      if (f.isAll && kind !== "juku") sub = (sub ? sub + " " : "") + "(全体)";
+      items.push({ date: d, start: r.start, end: Math.max(r.end, r.start + 30), kind: kind, title: title, sub: sub, cancel: isCancelledEv(ev) });
+    });
+    return items;
+  }
+  function renderWinter() {
+    var el = $("winter-board");
+    if (!el) return;
+    if (!winterData) {
+      el.innerHTML = '<div class="study-note">' + (winterLoadErr ? "冬休みのデータを取得できません（" + esc(winterLoadErr.slice(0, 60)) + "）" : "読み込み中…") + "</div>";
+      return;
+    }
+    var legend = '<div class="wt-legend"><span><i style="background:#3fb27f"></i>練習</span><span><i style="background:#ec6a8d"></i>試合</span><span><i style="background:#b48cf2"></i>合宿・遠征</span><span><i style="background:#6fa8ff"></i>塾（青=英語 橙=数学 桃=国語 緑=理科 黄=社会）</span></div>';
+    var left = Math.max(0, Math.round((new Date(WINTER_TO + "T23:59:00") - new Date()) / 86400000));
+    var head = '<div class="wt-head"><b>拓実の冬休み</b><span>12/26(土)〜1/6(水)</span>' + (todayStr() <= WINTER_TO ? "<em>冬休み終了まで あと" + left + "日</em>" : "") + "</div>";
+    el.innerHTML = head + legend + wtBuild(winterItems(winterData.events), { from: WINTER_FROM, to: WINTER_TO, today: todayStr(), h0: 6, h1: 22 });
   }
   function renderTakumi() {
     var el = $("takumi-board");
@@ -3689,6 +3878,7 @@
     if ($("study-board")) $("study-board").hidden = !isStudyPage(k);
     if ($("standings-board")) $("standings-board").hidden = !isStandingsPage(k);
     if ($("takumi-board")) $("takumi-board").hidden = !isTakumiPage(k);
+    if ($("winter-board")) $("winter-board").hidden = !isWinterPage(k);
     if ($("transit-board")) $("transit-board").hidden = true;
   }
   function selectPage(key) {
@@ -3699,6 +3889,7 @@
     if (parent === "tomo" && !afterSixPm()) parent = "brief";
     if (parent === "nextWeekHead" && !nextWeekHeadAvailable()) parent = "weekHead";
     if (isStudyPage(parent) && !studyPagesOn()) parent = isPhone() ? "brief" : "focus";
+    if (isWinterPage(parent) && !winterPageOn()) parent = isPhone() ? "brief" : "focus";
     if (isPhone() && (parent === "focus" || parent === "week")) parent = "brief";
     if (PAGE_KEYS.indexOf(parent) < 0) parent = isPhone() ? "brief" : "focus";
     if (isPhone()) {
@@ -3733,6 +3924,10 @@
       $("range-line").textContent = (KIOSK_META[parent] || {}).title || "順位";
       renderStandings();
       if (!standingsData) loadStandings();
+    } else if (isWinterPage(parent)) {
+      $("range-line").textContent = "2026 拓実の冬休み　12/26〜1/6";
+      renderWinter();
+      if (!winterData || Date.now() - winterLoadedAt > 10 * 60 * 1000) loadWinter();
     } else if (isTakumiPage(parent)) {
       $("range-line").textContent = (KIOSK_META[parent] || {}).title || "Takumi";
       renderTakumi();
@@ -6680,6 +6875,7 @@
     $("btn-week").addEventListener("click", function () { goPage("week"); });
     if ($("btn-standings")) $("btn-standings").addEventListener("click", function () { goPage("standings"); });
     if ($("btn-takumi")) $("btn-takumi").addEventListener("click", function () { goPage("takumi"); });
+    if ($("btn-winter")) $("btn-winter").addEventListener("click", function () { goPage("winter"); });
     $("wk-prev").addEventListener("click", function () { noteInput(true); window.DashWeekColor("prev"); });
     $("wk-today").addEventListener("click", function () { noteInput(true); window.DashWeekColor("today"); });
     $("wk-next").addEventListener("click", function () { noteInput(true); window.DashWeekColor("next"); });
