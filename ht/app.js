@@ -165,8 +165,10 @@
     } catch (e) {}
     return false;
   }
+  // 試験Resultページは廃止（2026-12-10、ユーザー指示。試験終了済み）。studyDebug時のみ残す。
   function studyPagesOn() {
     if (studyDebug()) return true;
+    return false;
     if (studyData && studyData.active) return true;
     if (studyData && studyData.active === false) return false;
     var end = studyData && (studyData.examEnd || studyData.examDate);
@@ -1632,7 +1634,7 @@
   // ---- 冬休みページ（2026-12-10。12/20〜1/6だけ表示。1ページで12日間を一覧） ----
   var WINTER_FROM = "2026-12-26";
   var WINTER_TO = "2027-01-06";
-  var WINTER_SHOW_FROM = "2026-12-20";
+  var WINTER_SHOW_FROM = "2026-12-10";
   var winterData = null;
   var winterLoadErr = "";
   var winterLoadedAt = 0;
