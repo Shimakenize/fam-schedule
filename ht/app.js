@@ -1600,7 +1600,8 @@
   // 1段分（days配列）のタイムライン
   function wtTierHtml(days, byDay, o) {
     var span = o.h1 - o.h0;
-    var h = '<div class="wt-tl" style="--n:' + days.length + ";--hn:" + span + '">';
+    var ncol = Math.max(days.length, o.perTier || 0);
+  var h = '<div class="wt-tl" style="--n:' + ncol + ";--hn:" + span + '">';
     h += '<div class="wt-hd wt-corner"></div>';
     days.forEach(function (d) {
       var w = wtDow(d);
@@ -1610,12 +1611,14 @@
       var tag = d === o.from ? " ・開始" : d === o.to ? " ・最終" : "";
       h += '<div class="wt-hd' + c + t + '"><div class="wt-d">' + (+p[1]) + "/" + (+p[2]) + '</div><div class="wt-w">' + WT_W[w] + tag + "</div></div>";
     });
-    h += '<div class="wt-hours">';
+    for (var pi = days.length; pi < ncol; pi++) h += '<div class="wt-hd"></div>';
+  h += '<div class="wt-hours">';
     for (var t = o.h0; t <= o.h1; t += 2) {
       h += '<span style="top:' + ((t - o.h0) / span * 100).toFixed(2) + '%">' + t + "</span>";
     }
     h += "</div>";
     days.forEach(function (d) { h += wtColHtml((byDay[d] || []).slice(), o); });
+    for (var pj = days.length; pj < ncol; pj++) h += '<div class="wt-col wt-off"></div>';
     return h + "</div>";
   }
   // items: {date,start,end,kind,title,sub,cancel}  o: {from,to,today,h0,h1,perTier,print}
@@ -1633,7 +1636,7 @@
   
   // ---- 冬休みページ（2026-12-10。12/20〜1/6だけ表示。1ページで12日間を一覧） ----
   var WINTER_FROM = "2026-12-26";
-  var WINTER_TO = "2027-01-06";
+  var WINTER_TO = "2027-01-07";
   var WINTER_SHOW_FROM = "2026-12-10";
   var winterData = null;
   var winterLoadErr = "";
@@ -1697,7 +1700,7 @@
     }
     var legend = '<div class="wt-legend"><span><i style="background:#3fb27f"></i>練習</span><span><i style="background:#ec6a8d"></i>試合</span><span><i style="background:#b48cf2"></i>合宿・遠征</span><span><i style="background:#6fa8ff"></i>塾（青=英語 橙=数学 桃=国語 緑=理科 黄=社会）</span></div>';
     var left = Math.max(0, Math.round((new Date(WINTER_TO + "T23:59:00") - new Date()) / 86400000));
-    var head = '<div class="wt-head"><b>拓実の冬休み</b><span>12/26(土)〜1/6(水)</span>' + (todayStr() <= WINTER_TO ? "<em>冬休み終了まで あと" + left + "日</em>" : "") + "</div>";
+    var head = '<div class="wt-head"><b>拓実の冬休み</b><span>12/26(土)〜1/7(木)</span>' + (todayStr() <= WINTER_TO ? "<em>冬休み終了まで あと" + left + "日</em>" : "") + "</div>";
     el.innerHTML = head + legend + wtBuild(winterItems(winterData.events), { from: WINTER_FROM, to: WINTER_TO, today: todayStr(), h0: 6, h1: 22 });
   }
   function renderTakumi() {
@@ -3927,7 +3930,7 @@
       renderStandings();
       if (!standingsData) loadStandings();
     } else if (isWinterPage(parent)) {
-      $("range-line").textContent = "2026 拓実の冬休み　12/26〜1/6";
+      $("range-line").textContent = "2026 拓実の冬休み　12/26〜1/7";
       renderWinter();
       if (!winterData || Date.now() - winterLoadedAt > 10 * 60 * 1000) loadWinter();
     } else if (isTakumiPage(parent)) {
