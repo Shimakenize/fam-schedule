@@ -616,6 +616,53 @@
       box-shadow: 0 6px 20px rgba(0,0,0,0.35);
     }
     .ui-busy-toast[hidden] { display: none !important; }
+/* 冬休み特設View（画面=夜テーマ。印刷=白地カラー） */
+.wt-tier{display:flex;flex-direction:column;min-height:0}
+.wt-tl{display:grid;grid-template-columns:34px repeat(var(--n),minmax(0,1fr));grid-template-rows:auto 1fr;flex:1;min-height:0;background:#15253c;border:1px solid #2a3d59;border-radius:10px;overflow:hidden;color:#eaf1fb}
+.wt-hd{padding:4px 2px;text-align:center;border-left:1px solid #2a3d59;border-bottom:1px solid #2a3d59;background:#112038}
+.wt-hd.wt-corner{border-left:0}
+.wt-d{font-size:16px;font-weight:700;line-height:1.15}.wt-w{font-size:11px;color:#8da2bf}
+.wt-sat .wt-d,.wt-sat .wt-w{color:#8ec5ff}.wt-sun .wt-d,.wt-sun .wt-w{color:#ff8a8a}
+.wt-today{background:#3a3115}.wt-today .wt-d{color:#e9c46a}
+.wt-hours{position:relative;min-height:0}.wt-hours span{position:absolute;right:4px;font-size:10px;color:#8da2bf;transform:translateY(-50%)}
+.wt-hours span:first-child{transform:none}
+.wt-col{position:relative;min-height:0;border-left:1px solid #2a3d59;background-image:linear-gradient(to bottom,#22344f 1px,transparent 1px);background-size:100% calc(100%/var(--hn))}
+.wt-col.wt-off{background-color:#0f1c2e}
+.wt-offtxt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;color:#4a5b75;letter-spacing:.4em;font-size:12px}
+.wt-ev{position:absolute;box-sizing:border-box;border-radius:6px;padding:3px 5px;font-size:11px;line-height:1.25;overflow:hidden;border-left:4px solid;color:#fff}
+.wt-ev b{display:block;font-size:12px}.wt-t,.wt-s{display:block;font-size:10.5px;opacity:.88}
+.wt-k-tr{background:#1f5c47;border-color:#3fb27f}.wt-k-match{background:#6a2a42;border-color:#ec6a8d}
+.wt-k-juku{background:#223f73;border-color:#6fa8ff}.wt-k-camp{background:#47306f;border-color:#b48cf2}.wt-k-other{background:#3b4658;border-color:#8da2bf}
+.wt-k-juku.wt-math{border-color:#ffb36b}.wt-k-juku.wt-jp{border-color:#ff8fa3}.wt-k-juku.wt-sci{border-color:#7ee0a5}.wt-k-juku.wt-soc{border-color:#ffd166}
+.wt-cancel{opacity:.5;text-decoration:line-through}
+.wt-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:#8da2bf;margin:4px 0 8px}
+.wt-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+/* 印刷(A4縦)：白地カラー。1段=6日×2段 */
+.wt-paper .wt-tl{background:#fff;color:#111;border:.3mm solid #333;border-radius:0}
+.wt-paper .wt-hd{background:#f1f1f1;border-color:#999}.wt-paper .wt-w{color:#444}
+.wt-paper .wt-sat .wt-d,.wt-paper .wt-sat .wt-w{color:#1b5fb5}.wt-paper .wt-sun .wt-d,.wt-paper .wt-sun .wt-w{color:#c62828}
+.wt-paper .wt-hours span{color:#444}.wt-paper .wt-col{border-color:#999;background-image:linear-gradient(to bottom,#ccc 1px,transparent 1px)}
+.wt-paper .wt-col.wt-off{background-color:#f4f4f4}
+.wt-paper .wt-ev{background:#fff;color:#111;border:.25mm solid #333;border-left-width:1.2mm;font-size:7pt;padding:.5mm 1mm}
+.wt-paper .wt-ev b{font-size:7.4pt}.wt-paper .wt-t,.wt-paper .wt-s{font-size:6.6pt}
+.wt-paper .wt-k-tr{background:#e7f6ee;border-left-color:#1d8a5c}.wt-paper .wt-k-match{background:#fde8ef;border-left-color:#d6336c}
+.wt-paper .wt-k-juku{background:#e6efff;border-left-color:#2f6fd6}.wt-paper .wt-k-camp{background:#eee6fb;border-left-color:#7b4fd0}.wt-paper .wt-k-other{background:#eef0f3;border-left-color:#667}
+.wt-paper .wt-k-juku.wt-math{border-left-color:#e07b1a}.wt-paper .wt-k-juku.wt-jp{border-left-color:#d6336c}
+.wt-paper .wt-today{background:#f1f1f1}.wt-paper .wt-today .wt-d{color:inherit}
+.wt-paper .wt-tier{height:118mm;margin-bottom:5mm}
+.wt-paper h2{margin:0;font-size:18pt}.wt-paper .wt-ps{font-size:9pt;color:#555;margin-bottom:3mm}
+
+    #winterPanel{padding:10px 12px}
+    #winterPanel .wt-tier{height:62vh;min-height:420px}
+    .wt-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+    .wt-bar h2{margin:0;font-size:1.25rem}.wt-bar button{background:#e9c46a;color:#222;border:0;border-radius:8px;padding:7px 14px;font-weight:700;cursor:pointer}
+    #winterPaper{display:none}
+    @media print{
+      @page{size:A4 portrait;margin:8mm}
+      body.winter-printing > *:not(#winterPaper){display:none !important}
+      body.winter-printing{background:#fff !important}
+      body.winter-printing #winterPaper{display:block !important}
+    }
   </style>
 </head>
 <body>
@@ -634,6 +681,7 @@
 
   <nav class="view-tabs" id="viewTabs" aria-label="表示切替" style="display:none;">
     <button type="button" class="view-tab" data-view="timeline" id="tabTimeline">タイムライン</button>
+    <button type="button" class="view-tab" data-view="winter" id="tabWinter" hidden>冬休み</button>
     <button type="button" class="view-tab" data-view="admin" id="tabAdmin" hidden>管理</button>
     <button type="button" class="view-tab" data-view="pending" id="tabPending" hidden>仮登録</button>
     <button type="button" class="view-tab" data-view="import" id="tabImport" hidden>取り込み</button>
@@ -684,7 +732,7 @@
     window.__LIFF_ID__ = '';
     window.__APP_VERSION__ = '';
     /** GitHub Pages 配信の HTML リビジョン（GAS と独立・キャッシュ確認用） */
-    var __UI_BUILD__ = '20261112-1';
+    var __UI_BUILD__ = '20261210-1';
     window.__ALLOWED_GROUP_IDS__ = [];
     window.__SCHEDULE_REQUIRE_APPROVAL__ = true;
     window.__SHOW_IDENTITY_UI__ = false;
@@ -5190,14 +5238,195 @@
       loadAdminTabContent();
     }
 
+/* ===== 冬休み特設View 共通描画（REGALIA_schedule_management / Sony_HomeTerminal で同一コード）===== */
+var WT_W = ["日", "月", "火", "水", "木", "金", "土"];
+var WT_HOL = { "2027-01-01": 1 };
+function wtPad(n) { return ("0" + n).slice(-2); }
+function wtIsoAdd(iso, n) {
+  var p = iso.split("-");
+  var d = new Date(+p[0], +p[1] - 1, +p[2] + n);
+  return d.getFullYear() + "-" + wtPad(d.getMonth() + 1) + "-" + wtPad(d.getDate());
+}
+function wtDow(iso) { var p = iso.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]).getDay(); }
+function wtFmt(m) { return Math.floor(m / 60) + ":" + wtPad(m % 60); }
+function wtEsc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+  });
+}
+function wtKind(k) {
+  k = String(k || "");
+  var l = k.toLowerCase();
+  if (l === "tr" || k === "練習") return "tr";
+  if (k === "塾") return "juku";
+  if (k === "合宿") return "camp";
+  if (l === "match" || k === "試合") return "match";
+  return "other";
+}
+function wtJukuSub(t) {
+  t = String(t || "");
+  if (/英/.test(t)) return " wt-eng";
+  if (/数/.test(t)) return " wt-math";
+  if (/国/.test(t)) return " wt-jp";
+  if (/理/.test(t)) return " wt-sci";
+  if (/社/.test(t)) return " wt-soc";
+  return "";
+}
+// 期間(from,to)の日付配列
+function wtDays(from, to) {
+  var out = [];
+  var d = from;
+  while (d <= to && out.length < 60) { out.push(d); d = wtIsoAdd(d, 1); }
+  return out;
+}
+// 重なる予定を横に分割（レーン割当）
+function wtLanes(list) {
+  list.sort(function (a, b) { return a.start - b.start || a.end - b.end; });
+  var clusters = [];
+  var cur = null;
+  list.forEach(function (it) {
+    if (!cur || it.start >= cur.end) { cur = { end: it.end, items: [] }; clusters.push(cur); }
+    cur.items.push(it);
+    if (it.end > cur.end) cur.end = it.end;
+  });
+  clusters.forEach(function (cl) {
+    var lanes = [];
+    cl.items.forEach(function (it) {
+      var i = 0;
+      while (i < lanes.length && lanes[i] > it.start) i++;
+      lanes[i] = it.end;
+      it.lane = i;
+    });
+    cl.items.forEach(function (it) { it.lanes = lanes.length; });
+  });
+  return list;
+}
+function wtColHtml(items, o) {
+  var span = o.h1 - o.h0;
+  var h = "";
+  var off = !items.length;
+  wtLanes(items).forEach(function (it) {
+    var s = Math.max(it.start, o.h0 * 60);
+    var e = Math.min(Math.max(it.end, it.start + 30), o.h1 * 60);
+    var top = (s - o.h0 * 60) / (span * 60) * 100;
+    var ht = (e - s) / (span * 60) * 100;
+    var w = 100 / it.lanes;
+    var cls = "wt-ev wt-k-" + it.kind + (it.kind === "juku" ? wtJukuSub(it.title) : "") + (it.cancel ? " wt-cancel" : "");
+    h += '<div class="' + cls + '" style="top:' + top.toFixed(2) + "%;height:" + ht.toFixed(2) + "%;left:calc(" + (w * it.lane).toFixed(2) + "% + 2px);width:calc(" + w.toFixed(2) + '% - 4px)">' +
+      "<b>" + wtEsc(it.title) + "</b>" +
+      '<span class="wt-t">' + wtFmt(it.start) + "–" + wtFmt(it.end) + "</span>" +
+      (it.sub ? '<span class="wt-s">' + wtEsc(it.sub) + "</span>" : "") + "</div>";
+  });
+  if (off) h += '<div class="wt-offtxt">' + (o.print ? "" : "予定なし") + "</div>";
+  return '<div class="wt-col' + (off ? " wt-off" : "") + '">' + h + "</div>";
+}
+// 1段分（days配列）のタイムライン
+function wtTierHtml(days, byDay, o) {
+  var span = o.h1 - o.h0;
+  var h = '<div class="wt-tl" style="--n:' + days.length + ";--hn:" + span + '">';
+  h += '<div class="wt-hd wt-corner"></div>';
+  days.forEach(function (d) {
+    var w = wtDow(d);
+    var c = WT_HOL[d] || w === 0 ? " wt-sun" : w === 6 ? " wt-sat" : "";
+    var t = d === o.today ? " wt-today" : "";
+    var p = d.split("-");
+    var tag = d === o.from ? " ・開始" : d === o.to ? " ・最終" : "";
+    h += '<div class="wt-hd' + c + t + '"><div class="wt-d">' + (+p[1]) + "/" + (+p[2]) + '</div><div class="wt-w">' + WT_W[w] + tag + "</div></div>";
+  });
+  h += '<div class="wt-hours">';
+  for (var t = o.h0; t <= o.h1; t += 2) {
+    h += '<span style="top:' + ((t - o.h0) / span * 100).toFixed(2) + '%">' + t + "</span>";
+  }
+  h += "</div>";
+  days.forEach(function (d) { h += wtColHtml((byDay[d] || []).slice(), o); });
+  return h + "</div>";
+}
+// items: {date,start,end,kind,title,sub,cancel}  o: {from,to,today,h0,h1,perTier,print}
+function wtBuild(items, o) {
+  var days = wtDays(o.from, o.to);
+  var byDay = {};
+  items.forEach(function (it) { (byDay[it.date] = byDay[it.date] || []).push(it); });
+  var per = o.perTier || days.length;
+  var html = "";
+  for (var i = 0; i < days.length; i += per) {
+    html += '<div class="wt-tier">' + wtTierHtml(days.slice(i, i + per), byDay, o) + "</div>";
+  }
+  return html;
+}
+
+    /* ---- 冬休み特設View（2026 拓実の冬休み 12/26〜1/6）---- */
+    var WINTER_FROM = '2026-12-26', WINTER_TO = '2027-01-06', WINTER_SHOW_FROM = '2026-12-20';
+    function winterTodayIso() { var d = new Date(); return d.getFullYear() + '-' + wtPad(d.getMonth() + 1) + '-' + wtPad(d.getDate()); }
+    function winterTabAllowed() {
+      var t = winterTodayIso();
+      if (t >= WINTER_SHOW_FROM && t <= WINTER_TO) return true;
+      try { return new URLSearchParams(window.location.search).get('winter') === '1'; } catch (e) { return false; }
+    }
+    function wtParseTimes(s) {
+      var out = [], re = /(\d{1,2})\s*[:：]\s*([0-5]\d)/g, m;
+      s = String(s || '');
+      while ((m = re.exec(s))) out.push(+m[1] * 60 + +m[2]);
+      return out;
+    }
+    function winterItems(events) {
+      var items = [];
+      (events || []).forEach(function(e) {
+        var ds = String(e.display_status || '').toLowerCase();
+        if (ds === 'removed' || ds === 'off') return;
+        var kind = wtKind(e.event_kind);
+        var cat = String(e.category_code || '');
+        var okCat = /U-?13/i.test(cat) || /^all$/i.test(cat.trim()) || cat === '全体';
+        if (!(okCat || kind === 'juku')) return;
+        var d = String(e.event_date || '').slice(0, 10);
+        if (d < WINTER_FROM || d > WINTER_TO) return;
+        var ts = wtParseTimes(e.event_time);
+        if (!ts.length) return;
+        var st = ts[0], en = ts.length > 1 && ts[1] > st ? ts[1] : st + 120;
+        var title = e.title || (kind === 'tr' ? '練習' : '');
+        if (kind === 'tr') title = '練習' + (e.title && e.title !== '練習' ? ' ' + e.title : '');
+        if (kind === 'match' && title) title = 'vs ' + title.replace(/^vs\s*/i, '');
+        var sub = e.venue || '';
+        if (/^all$/i.test(cat.trim()) && kind !== 'juku') sub = (sub ? sub + ' ' : '') + '(全体)';
+        items.push({ date: d, start: st, end: en, kind: kind, title: title, sub: sub });
+      });
+      return items;
+    }
+    function winterOpts(extra) {
+      var o = { from: WINTER_FROM, to: WINTER_TO, today: winterTodayIso(), h0: 6, h1: 22 };
+      for (var k in extra) o[k] = extra[k];
+      return o;
+    }
+    var WT_LEGEND = '<div class="wt-legend"><span><i style="background:#3fb27f"></i>練習</span><span><i style="background:#ec6a8d"></i>試合</span><span><i style="background:#b48cf2"></i>合宿・遠征</span><span><i style="background:#6fa8ff"></i>塾（青=英語 橙=数学 桃=国語 緑=理科 黄=社会）</span></div>';
+    async function showWinterPanel() {
+      var vc = document.getElementById('viewContent');
+      vc.innerHTML = '<div id="winterPanel"><div class="wt-bar"><h2>拓実の冬休み</h2><span style="color:#8da2bf;font-size:.85rem">12/26(土)〜1/6(水)</span><button type="button" id="winterPrintBtn">A4で印刷</button></div>' + WT_LEGEND + '<div id="winterBody">読み込み中…</div></div>';
+      var data = await fetchEventsRange(WINTER_FROM, WINTER_TO);
+      var items = winterItems(data.events);
+      document.getElementById('winterBody').innerHTML = wtBuild(items, winterOpts({}));
+      var paper = document.getElementById('winterPaper');
+      if (!paper) { paper = document.createElement('div'); paper.id = 'winterPaper'; document.body.appendChild(paper); }
+      paper.className = 'wt-paper';
+      paper.innerHTML = '<h2>2026 拓実の冬休み</h2><div class="wt-ps">12/26(土)〜1/6(水)　REGALIA U-13・塾　／ 緑=練習 ピンク=試合 青系=塾 紫=合宿</div>' +
+        wtBuild(items, winterOpts({ perTier: 6, print: true, today: '' }));
+      document.getElementById('winterPrintBtn').addEventListener('click', function() {
+        document.body.classList.add('winter-printing');
+        setTimeout(function() { window.print(); }, 50);
+      });
+      window.addEventListener('afterprint', function() { document.body.classList.remove('winter-printing'); });
+    }
+
     async function applyView(view) {
       currentView = view;
       if (view !== 'timeline') clearTimelineNowLineTimer();
       setViewTabsUI();
       var showScheduleChrome =
-        view !== 'admin' && view !== 'pending' && view !== 'import' && __lastMe && __lastMe.access_granted;
+        view !== 'admin' && view !== 'pending' && view !== 'import' && view !== 'winter' && __lastMe && __lastMe.access_granted;
       var fsx = document.getElementById('filterStrip');
       if (fsx) fsx.style.display = showScheduleChrome ? 'flex' : 'none';
+      if (view === 'winter') {
+        if (__lastMe && __lastMe.access_granted) { await showWinterPanel(); } else document.getElementById('viewContent').innerHTML = '<div class="error">アクセス権限がありません。</div>';
+        return;
+      }
       if (view === 'admin') {
         if (__lastMe && __lastMe.is_admin) showAdminPanel();
         else document.getElementById('viewContent').innerHTML = '<div class="error">管理者のみ利用できます。</div>';
@@ -5226,7 +5455,7 @@
         btn.addEventListener('click', function() {
           var v = btn.getAttribute('data-view');
           if (v === 'admin' && (!__lastMe || !__lastMe.is_admin)) return;
-          if ((v === 'pending' || v === 'import') && (!__lastMe || !__lastMe.access_granted)) return;
+          if ((v === 'pending' || v === 'import' || v === 'winter') && (!__lastMe || !__lastMe.access_granted)) return;
           applyView(v).catch(function(e) {
             document.getElementById('viewContent').innerHTML = '<div class="error">' + esc(String(e.message || e)) + '</div>';
           });
@@ -5301,6 +5530,8 @@
       var tabAdmin = document.getElementById('tabAdmin');
       var tabPending = document.getElementById('tabPending');
       var tabImport = document.getElementById('tabImport');
+      var tabWinter = document.getElementById('tabWinter');
+      if (tabWinter) tabWinter.hidden = !(me && me.access_granted && winterTabAllowed());
       if (me.is_admin) {
         tabAdmin.hidden = false;
       } else {
