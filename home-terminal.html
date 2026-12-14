@@ -109,8 +109,9 @@
     .sub { color: var(--muted); font-size: 15px; margin-top: 3px; letter-spacing: 0.08em; }
     #status { color: var(--muted); font-size: 13px; letter-spacing: 0.06em; }
     .hdr-filters { display: flex; gap: 8px; }
-    .hdr-cat, .hdr-view { display: flex; gap: 6px; flex-shrink: 0; }
-    .hdr-view { flex-wrap: wrap; justify-content: flex-end; }
+    .hdr-cat { display: flex; gap: 6px; flex-shrink: 0; }
+    /* ボタンが増えても時計・週キーを右へ押し出さないよう、縮めて2段に折り返せるようにする（2026-12-14） */
+    .hdr-view { display: flex; gap: 4px; flex: 0 1 auto; min-width: 0; flex-wrap: wrap; justify-content: flex-end; align-content: center; }
     body.study-debug .hdr-cat,
     body.study-debug .week-keys { display: none; }
     .hdr-gap { flex: 1; min-width: 28px; }
@@ -120,8 +121,9 @@
       font-size: 16px; font-weight: 600; letter-spacing: 0.06em;
     }
     .hdr-view button {
-      min-width: 0; padding: 0 10px; font-size: 13px; letter-spacing: 0.02em; white-space: nowrap;
+      min-width: 0; height: 36px; padding: 0 8px; font-size: 13px; letter-spacing: 0.02em; white-space: nowrap;
     }
+    #kiosk-ind, .week-keys { flex-shrink: 0; }
     .hdr-filters button.on, .hdr-cat button.on, .hdr-view button.on {
       border-color: var(--gold); background: rgba(201,176,138,0.12); color: var(--gold-2);
     }
