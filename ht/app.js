@@ -2036,6 +2036,13 @@
     var f = categoryFlags(code);
     return !!(f.hasU13 || f.hasGk);
   }
+  // 2026-12-16: 「U-13のみ」でもALLの試合以外（ミーティング・練習等）は出す。
+  // ALLの試合は従来どおり除外（実際はU-15のリーグ戦、というデータが混ざるため）。
+  function includesU13Ev(ev) {
+    var code = ev && (ev.category_code || ev.category);
+    if (includesU13(code)) return true;
+    return categoryFlags(code).isAll && canonicalKind(ev.event_kind) !== "match";
+  }
   function isU14U15Only(ev) {
     var f = categoryFlags((ev && (ev.category || ev.category_code)) || "");
     if (f.hasU13 || f.isAll || f.hasGk) return false;
@@ -2288,7 +2295,7 @@
   function visibleEvents(events) {
     return activeEvents(events).filter(function (ev) {
       if (pageShowAll()) return true;
-      return includesU13(ev.category_code);
+      return includesU13Ev(ev);
     });
   }
 
@@ -2725,7 +2732,7 @@
       var today = todayStr();
       var d = parseLocalDate(today);
       var events = activeEvents(data.events).filter(function (ev) {
-        return showAllWeek || includesU13(ev.category_code);
+        return showAllWeek || includesU13Ev(ev);
       });
       setHourWindow(events, [today], today);
       var hol = {};
