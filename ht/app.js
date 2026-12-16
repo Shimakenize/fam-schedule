@@ -2015,7 +2015,7 @@
       hasU14: /U-?14/i.test(t),
       hasU15: /U-?15/i.test(t),
       hasGk: /GK/i.test(t) || /ゴールキーパー|キーパー/.test(t),
-      isAll: /^all$/i.test(t) || t === "全" || t === "すべて" || /^全.*(カテゴリ|カテゴリー)/.test(t)
+      isAll: /^all$/i.test(t) || t === "全" || t === "全体" || t === "すべて" || /^全.*(カテゴリ|カテゴリー)/.test(t)
     };
   }
   function categoryTier(code) {
