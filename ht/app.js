@@ -1685,8 +1685,15 @@
       var title = ev.title || (kind === "tr" ? "練習" : "");
       if (kind === "tr") title = "練習" + (ev.title && ev.title !== "練習" ? " " + ev.title : "");
       if (kind === "match" && title) title = "vs " + String(title).replace(/^vs\s*/i, "");
+      // 汎用タイトル「練習」「TR」は大会名欄（蹴り納め等）で補う（2026-12-22）
+      var lg = String(ev.league_or_competition || "").trim();
+      if (kind === "tr" && lg && title === "練習" && lg !== "練習") title = "練習 " + lg;
       var sub = ev.venue || "";
       if (f.isAll && kind !== "juku") sub = (sub ? sub + " " : "") + "(全体)";
+      if (kind !== "juku") {
+        var note = [ev.pre_event_coach, ev.post_event_coach].filter(Boolean).join(" / ");
+        if (note) sub = (sub ? sub + " ｜ " : "") + note;
+      }
       items.push({ date: d, start: r.start, end: Math.max(r.end, r.start + 30), kind: kind, title: title, sub: sub, cancel: isCancelledEv(ev) });
     });
     return items;
