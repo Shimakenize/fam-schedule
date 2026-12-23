@@ -5808,7 +5808,7 @@
     prefetchWeek();
     clearKioskTimer();
     onKioskPageReady(kioskKey);
-    appLog({ event: "kiosk_on", v: "0.3.205" });
+    appLog({ event: "kiosk_on", v: "0.3.206" });
   }
   window.DashPhoneStart = function () {
     phoneWantSpeak = true;
