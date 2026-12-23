@@ -1857,6 +1857,16 @@
       letter-spacing: 0.16em; pointer-events: none;
     }
     body.kiosk #kiosk-hint, body.kiosk-paused #kiosk-hint { display: block; }
+    #kiosk-resume {
+      display: none; position: absolute; right: 28px; bottom: 44px; z-index: 17;
+      padding: 14px 34px; border-radius: 999px; cursor: pointer;
+      background: #b45309; border: 3px solid #fbbf24; color: #fff;
+      font-size: 26px; font-weight: 700; letter-spacing: 0.12em;
+      box-shadow: 0 6px 24px rgba(0,0,0,0.45);
+    }
+    #kiosk-resume:focus { outline: 4px solid #fff; outline-offset: 3px; }
+    body.kiosk-paused #kiosk-resume { display: block; }
+    html.phone #kiosk-resume { display: none !important; }
     .tl-hour-mark {
       position: absolute; left: 8px; transform: translateY(-50%);
       font-weight: 300; letter-spacing: 0.14em; font-variant-numeric: tabular-nums;
@@ -2223,6 +2233,18 @@
       border-color: var(--gold);
       box-shadow: 0 0 0 3px rgba(201,176,138,0.45);
     }
+    /* リモコンのフォーカス表示を強化（TVで数m離れても分かる）。2026-12-23 v0.3.204
+       白+金の二重枠・金の塗り・軽い拡大。昼テーマは body の反転で白→黒になり明るい背景でも見える。 */
+    body:not(.kiosk) .hdr-filters button.nav, body:not(.kiosk) .hdr-cat button.nav, body:not(.kiosk) .hdr-view button.nav,
+    .sheet button.focus, #kiosk-resume:focus {
+      position: relative; z-index: 20;
+      background: var(--gold); color: #14110b; border-color: #fff; font-weight: 800;
+      box-shadow: 0 0 0 3px #fff, 0 0 0 7px #d4a017, 0 0 18px 8px rgba(212,160,23,0.6);
+      transform: scale(1.08);
+    }
+    body:not(.kiosk) .tl-block.nav { box-shadow: 0 0 0 3px #fff, 0 0 0 6px #d4a017, 0 0 16px 6px rgba(212,160,23,0.6); z-index: 9; }
+    body:not(.kiosk) .wx-cell.nav { box-shadow: inset 0 0 0 4px #fff, inset 0 0 0 7px #d4a017; }
+    body:not(.kiosk) .wx-rail.nav { box-shadow: inset 0 0 0 4px #fff, inset 0 0 0 7px #d4a017; }
     #night {
       position: absolute; inset: 0; background: rgba(0,0,0,0.45); pointer-events: none; z-index: 10;
     }
@@ -2721,6 +2743,7 @@
       <div id="wx-detail" hidden></div>
     </div>
   </div>
+  <button type="button" id="kiosk-resume">▶ 巡回を再開</button>
   <div id="kiosk-hint">リモコンで停止</div>
   <div id="kiosk-veil" hidden>
     <div class="veil-title" id="veil-title">予定(2日)</div>
@@ -2741,6 +2764,6 @@
   <div id="toast" hidden></div>
   <aside id="ev-detail" hidden></aside>
   <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
-  <script src="ht/bridge.js?v=0.3.194-bb2f5b22"></script>
+  <script src="ht/bridge.js?v=0.3.204-bb2f5b22"></script>
 </body>
 </html>

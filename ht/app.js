@@ -3860,7 +3860,7 @@
     }
     el.hidden = false;
     el.textContent = kioskPaused
-      ? (isPhone() ? "一時停止中 · タップで再開" : "一時停止中 · 設定で再開")
+      ? (isPhone() ? "一時停止中 · タップで再開" : "一時停止中")
       : (isPhone() ? "タップで停止" : "リモコンで停止");
   }
   function resetIdle() {
@@ -3872,10 +3872,26 @@
   }
   function noteInput(fromClick) {
     if (kioskOn) {
+      // リモコン入力で自動巡回を止めたら、再開ボタンを押すまで自動では戻さない（2026-12-23）
+      // （従来は30秒無入力で勝手に巡回へ戻っていた）。iPhoneは従来どおりタップで切替。
+      if (!isPhone() && !isRemote() && !studyDebug()) {
+        kioskPaused = true;
+        clearTimeout(idleTimer);
+      }
       stopKiosk();
       if (!fromClick) eatKey = true;
+      if (kioskPaused) {
+        syncBodyClass();
+        syncPauseBtn();
+        focusResumeBtn();
+      }
     }
     resetIdle();
+  }
+  function focusResumeBtn() {
+    var b = $("kiosk-resume");
+    if (!b || isPhone()) return;
+    try { b.focus(); } catch (e) {}
   }
   window.DashNoteInput = function () {
     noteInput(false);
@@ -5792,7 +5808,7 @@
     prefetchWeek();
     clearKioskTimer();
     onKioskPageReady(kioskKey);
-    appLog({ event: "kiosk_on", v: "0.3.194" });
+    appLog({ event: "kiosk_on", v: "0.3.204" });
   }
   window.DashPhoneStart = function () {
     phoneWantSpeak = true;
@@ -5911,6 +5927,7 @@
     clearTimeout(idleTimer);
     syncBodyClass();
     syncPauseBtn();
+    focusResumeBtn();
     appLog({ event: "kiosk_pause" });
   }
   function resumeKioskCycle() {
@@ -6601,6 +6618,11 @@
   window.DashKey = function (dir) {
     if (consumeKioskKey()) return;
     noteInput(true);
+    // 巡回を一時停止中は決定キーで再開（ボタンのclickはpreventDefaultで発火しないため）
+    if (dir === "ok" && kioskPaused && !isPhone() && $("settings").hidden && !evDetailOpen) {
+      resumeKioskCycle();
+      return;
+    }
     if (!$("settings").hidden) {
       if (dir === "up") { settingsSel -= 1; syncSettingsFocus(); }
       else if (dir === "down") { settingsSel += 1; syncSettingsFocus(); }
@@ -6860,6 +6882,11 @@
     syncBodyClass();
     syncPhoneLayout();
     $("btn-close").addEventListener("click", function () { showSettings(false); });
+    if ($("kiosk-resume")) {
+      $("kiosk-resume").addEventListener("click", function () {
+        if (kioskPaused) resumeKioskCycle();
+      });
+    }
     if ($("btn-pause")) {
       $("btn-pause").addEventListener("click", function () {
         toggleKioskPause();
