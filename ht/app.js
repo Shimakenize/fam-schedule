@@ -5808,7 +5808,7 @@
     prefetchWeek();
     clearKioskTimer();
     onKioskPageReady(kioskKey);
-    appLog({ event: "kiosk_on", v: "0.3.204" });
+    appLog({ event: "kiosk_on", v: "0.3.205" });
   }
   window.DashPhoneStart = function () {
     phoneWantSpeak = true;
@@ -6619,7 +6619,7 @@
     if (consumeKioskKey()) return;
     noteInput(true);
     // 巡回を一時停止中は決定キーで再開（ボタンのclickはpreventDefaultで発火しないため）
-    if (dir === "ok" && kioskPaused && !isPhone() && $("settings").hidden && !evDetailOpen) {
+    if (dir === "ok" && kioskPaused && !isPhone() && $("settings").hidden && !evDetailOpen && uiMode !== "filter") {
       resumeKioskCycle();
       return;
     }
@@ -7028,6 +7028,12 @@
       else if (k === 405 || k === 185 || k === 113) { ev.preventDefault(); window.DashWeekColor("next"); }
       else if (k === 403 || k === 183 || k === 115) { ev.preventDefault(); window.DashSettings(); }
       else if (k === 4 || k === 8 || k === 27 || k === 461) { ev.preventDefault(); window.DashBack(); }
+      // 一時停止中: ヘッダー選択中は再開ボタンのフォーカス枠を外し、それ以外は戻す（2026-12-24）
+      setTimeout(function () {
+        var rb = $("kiosk-resume");
+        if (!rb || !kioskPaused) return;
+        if (uiMode === "filter") rb.blur(); else focusResumeBtn();
+      }, 0);
     });
   }
 
