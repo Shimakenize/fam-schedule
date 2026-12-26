@@ -105,6 +105,8 @@
     study: { title: "試験Result", sub: "RESULT" },
     standings: { title: "順位", sub: "順位" },
     takumi: { title: "Takumi", sub: "TAKUMI" },
+    todo: { title: "やること", sub: "TODO" },
+    studyHome: { title: "学習アプリ", sub: "STUDY APP" },
     winter: { title: "冬休み", sub: "WINTER" }
   };
   var studyData = null;
@@ -195,6 +197,14 @@
     if (!takumiAvailable()) return { keys: keys, btns: btns };
     return { keys: keys.slice().concat(["takumi"]), btns: btns.slice().concat(["btn-takumi"]) };
   }
+  // やること（TakumiDailyTodo の「きょう」）と学習アプリ（生徒トップ＝科目選択）。家のTV/PCのみ（2026-12-27）
+  function insertTodoPages(keys, btns) {
+    if (!takumiAvailable()) return { keys: keys, btns: btns };
+    return {
+      keys: keys.slice().concat(["todo", "studyHome"]),
+      btns: btns.slice().concat(["btn-todo", "btn-study-home"])
+    };
+  }
   function insertStudyPages(keys, btns) {
     if (!studyPagesOn()) return { keys: keys, btns: btns };
     var at = keys.indexOf("tomo");
@@ -229,6 +239,8 @@
       hidePageBtn("btn-week", true);
       hidePageBtn("btn-standings", true);
       hidePageBtn("btn-takumi", true);
+      hidePageBtn("btn-todo", true);
+      hidePageBtn("btn-study-home", true);
       hidePageBtn("btn-winter", true);
       hidePageBtn("btn-study", false);
       return;
@@ -252,6 +264,7 @@
     packed = insertStudyPages(packed.keys, packed.btns);
     packed = insertStandingsPages(packed.keys, packed.btns);
     packed = insertTakumiPages(packed.keys, packed.btns);
+    packed = insertTodoPages(packed.keys, packed.btns);
     packed = insertWinterPages(packed.keys, packed.btns);
     PAGE_KEYS = packed.keys;
     PAGE_BTNS = packed.btns;
@@ -267,6 +280,8 @@
     if (sb) sb.hidden = !studyPagesOn();
     hidePageBtn("btn-standings", isPhone());
     hidePageBtn("btn-takumi", !takumiAvailable());
+    hidePageBtn("btn-todo", !takumiAvailable());
+    hidePageBtn("btn-study-home", !takumiAvailable());
     hidePageBtn("btn-winter", !winterPageOn());
   }
   function filterSelMax() {
@@ -297,7 +312,7 @@
   function headlineParent(k) {
     var p = parentPage(k);
     return p === "brief" || p === "tomo" || p === "weekHead" || p === "nextWeekHead" || p === "study" ||
-      p === "standings" || p === "takumi";
+      p === "standings" || p === "takumi";   // todo / studyHome は読み上げしない
   }
   function phoneSlicesFor(parent) {
     if (!isPhone()) return [parent];
@@ -1726,6 +1741,210 @@
       '<div class="wh-sec tk-table"><div class="wh-h">時間割 ' + esc(takumiMd(mon) + "〜" + takumiMd(fri)) + stale + "</div>" + takumiTableHtml(mon) + "</div>" +
       '<div class="wh-sec wh-wx"><div class="wh-h">今週の週間天気予報</div>' + whWxDaysHtml(wx) + "</div>" +
       "</div>";
+  }
+
+  // ---- やること／学習アプリ（2026-12-27）----
+  // やること: TakumiDailyTodo GAS の api/todos（きょうのやること。読み取りのみ）。取得は Takumi と同じ
+  // トークン・経路（TV=Kotlin fetchTodos / PC=/api/todos）。完了・時間記録は TakumiDailyTodo 側で行う。
+  // 学習アプリ: 生徒トップ（科目選択）。TV では StudyAppOnTV（com.regalia.sony.studyappontv）を
+  // 科目の route 付きで起動する。PC は Study App の Web を新しいタブで開く。
+  var ESA_WEB = "https://english-study-app-ashen.vercel.app";
+  var STUDY_SUBJECTS = [
+    { k: "eng", p: "/herewego1", q: "herewego", l: "英語", i: "E", c: "#2563eb" },
+    { k: "sug", p: "/sugaku1", q: "sugaku", l: "数学", i: "数", c: "#4338ca" },
+    { k: "kok", p: "/kokugo1", q: "kokugo", l: "国語", i: "国", c: "#be123c" },
+    { k: "rik", p: "/rika1", q: "rika", l: "理科", i: "理", c: "#0e7490" },
+    { k: "sha", p: "/shakai1", q: "shakai", l: "社会", i: "社", c: "#b45309" },
+    { k: "ong", p: "/ongaku1", q: "ongaku", l: "音楽", i: "音", c: "#db2777" },
+    { k: "gik", p: "/gika1", q: "gika", l: "技術家庭", i: "技", c: "#6d28d9" },
+    { k: "hok", p: "/hoken1", q: "hoken", l: "保健体育", i: "保", c: "#059669" }
+  ];
+  var todoData = null;
+  var todoLoadErr = "";
+  var todoLoadedAt = 0;
+  var todoCbSeq = 0;
+  var todoPending = {};
+  var pageSel = 0;
+  window.DashTodosDone = function (id, err, payload) {
+    var cb = todoPending[id];
+    delete todoPending[id];
+    if (cb) cb(err, payload);
+  };
+  function todoApply(d) {
+    if (!d || d.error || !d.items) { todoApplyFail((d && d.error) || "empty"); return; }
+    todoData = d;
+    todoLoadErr = "";
+    todoLoadedAt = Date.now();
+    if (parentPage(pageKey) === "todo") renderTodo();
+  }
+  function todoApplyFail(err) {
+    todoLoadErr = String(err || "fail");
+    appLog({ event: "todo_err", msg: todoLoadErr.slice(0, 120) });
+    if (parentPage(pageKey) === "todo") renderTodo();
+  }
+  function loadTodos() {
+    if (!takumiAvailable()) return;
+    if (window.SonyBridge && typeof SonyBridge.fetchTodos === "function") {
+      todoCbSeq += 1;
+      var id = todoCbSeq;
+      var t = setTimeout(function () {
+        if (!todoPending[id]) return;
+        delete todoPending[id];
+        todoApplyFail("timeout");
+      }, 100000);
+      todoPending[id] = function (err, payload) {
+        clearTimeout(t);
+        if (err) todoApplyFail(err); else todoApply(payload);
+      };
+      try { SonyBridge.fetchTodos(id); } catch (e) {
+        clearTimeout(t);
+        delete todoPending[id];
+        todoApplyFail(String((e && e.message) || e));
+      }
+      return;
+    }
+    fetch("/api/todos", { cache: "no-store" }).then(function (res) {
+      if (!res.ok) throw new Error("todos " + res.status);
+      return res.json();
+    }).then(todoApply).catch(function (e) { todoApplyFail(e && e.message); });
+  }
+  // Study App の URL → 科目（なければ null）。/herewego1 など科目ページと、/quiz?...&subject=herewego
+  function studySubjectOfUrl(url) {
+    var u = String(url || "");
+    if (u.indexOf("english-study-app") < 0) return null;
+    var i;
+    for (i = 0; i < STUDY_SUBJECTS.length; i++) {
+      if (u.indexOf(STUDY_SUBJECTS[i].p) >= 0 || u.indexOf("subject=" + STUDY_SUBJECTS[i].q) >= 0) return STUDY_SUBJECTS[i];
+    }
+    return null;
+  }
+  // やることの行 → StudyAppOnTV の route。Quiz のファイル指定は /quiz/<科目>/<testId>（その Quiz を直接始める）、
+  // タイトルに「Unit6」等があれば /subject/<科目>/unit/unit-6（Unit を展開して動画・Quiz を出す）、どちらも無ければ科目ページ
+  function studyRouteOf(t, sub) {
+    if (!sub) return "/";
+    var url = String((t && t.url) || "");
+    var m = /[?&]file=([A-Za-z0-9_.-]+?)(?:\.html)?(?:&|$)/.exec(url);
+    if (m) return "/quiz/" + sub.k + "/" + m[1];
+    var u = /Unit\s*(\d+)/i.exec(String((t && t.title) || ""));
+    if (u && sub.k === "eng") return "/subject/eng/unit/unit-" + u[1];
+    return "/subject/" + sub.k;
+  }
+  function openStudy(sub, webUrl, route) {
+    noteInput(true);
+    var st = $("status");
+    if (window.SonyBridge && typeof SonyBridge.openStudyApp === "function") {
+      var ok = false;
+      try { ok = SonyBridge.openStudyApp(route || (sub ? "/subject/" + sub.k : "/")); } catch (e) {}
+      if (!ok && st) {
+        st.textContent = "StudyAppOnTV が見つかりません（アプリ一覧から入れてください）";
+      }
+      return;
+    }
+    try { window.open(webUrl || ESA_WEB + (sub ? sub.p : "/"), "_blank"); } catch (e) {}
+  }
+  function todoItemHtml(t, idx) {
+    var sub = studySubjectOfUrl(t.url);
+    var ext = t.url && !sub;
+    var tag = "";
+    if (t.from) tag += '<span class="td-tag">' + esc(t.from.slice(5).replace("-", "/")) + 'から</span>';
+    var mins = t.minutes ? '<span class="td-min">記録 ' + t.minutes + " 分</span>" : "";
+    if (t.running_since > 0) mins = '<span class="td-min run">⏱ 計測中</span>';
+    var act = "";
+    if (sub && !t.done) act = '<span class="td-open">▶ ' + esc(sub.l) + "を開く</span>";
+    else if (ext && !t.done) act = '<span class="td-ext">スマホで開く</span>';
+    return '<div class="td-row' + (t.done ? " done" : "") + '"' + (sub && !t.done ? ' data-open="' + idx + '"' : "") + ">" +
+      '<span class="td-box">' + (t.done ? "✓" : "") + "</span>" +
+      '<span class="td-ttl">' + tag + esc(t.title) + (t.auto ? "（自動で完了）" : "") + "</span>" +
+      mins + act + "</div>";
+  }
+  function renderTodo() {
+    var el = $("todo-board");
+    if (!el) return;
+    if (!todoData) {
+      el.innerHTML = '<div class="study-note">' + (todoLoadErr ? "やることを取得できません（" + esc(todoLoadErr.slice(0, 60)) + "）" : "読み込み中…") + "</div>";
+      return;
+    }
+    var items = todoData.items || [];
+    var left = items.filter(function (t) { return !t.done && !t.carried_to; }).length;
+    var stale = todoLoadErr ? '<span class="tk-stale">更新失敗・前回データ</span>' : "";
+    var h = '<div class="td-head"><span class="td-date">' + esc(takumiMdw(todoData.date || todayStr())) + "</span>" +
+      '<span class="td-left' + (left ? "" : " ok") + '">' + (left ? "あと " + left + " 件" : "ぜんぶ終わり！") + "</span>" + stale + "</div>" +
+      '<div class="td-list">';
+    var i;
+    for (i = 0; i < items.length; i++) h += todoItemHtml(items[i], i);
+    h += "</div>";
+    el.innerHTML = h;
+    syncPageSel();
+  }
+  function renderStudyHome() {
+    var el = $("study-home-board");
+    if (!el) return;
+    var h = '<div class="sh-note">科目を選ぶと StudyAppOnTV でその科目の Unit・動画・Quiz が開きます（決定キー）。下の帯は生徒トップ（学習ダッシュボード）</div><div class="sh-grid">';
+    var i;
+    for (i = 0; i < STUDY_SUBJECTS.length; i++) {
+      var s = STUDY_SUBJECTS[i];
+      h += '<div class="sh-tile" data-open="' + i + '" style="--sc:' + s.c + '"><span class="sh-i">' + esc(s.i) + '</span><span class="sh-l">' + esc(s.l) + "</span></div>";
+    }
+    h += '<div class="sh-tile sh-home" data-open="home"><span class="sh-l">学習ダッシュボード（生徒トップ）を開く</span></div>';
+    h += "</div>";
+    el.innerHTML = h;
+    syncPageSel();
+  }
+  function pageSelEls() {
+    var pp = parentPage(pageKey);
+    if (pp !== "todo" && pp !== "studyHome") return [];
+    var b = $(parentPage(pageKey) === "todo" ? "todo-board" : "study-home-board");
+    return b ? Array.prototype.slice.call(b.querySelectorAll("[data-open]")) : [];
+  }
+  function syncPageSel() {
+    var els = pageSelEls();
+    if (pageSel >= els.length) pageSel = Math.max(0, els.length - 1);
+    var i;
+    for (i = 0; i < els.length; i++) els[i].classList.toggle("sel", uiMode !== "filter" && i === pageSel && !kioskOn);
+  }
+  // 戻り値 true = このキーを処理した
+  function pageSelKey(dir) {
+    var p = parentPage(pageKey);
+    if (p !== "todo" && p !== "studyHome") return false;
+    var els = pageSelEls();
+    var cols = p === "studyHome" ? 4 : 1;
+    if (dir === "ok") {
+      var el = els[pageSel];
+      if (!el) return true;
+      var n = Number(el.getAttribute("data-open"));
+      if (p === "studyHome") {
+        if (el.getAttribute("data-open") === "home") openStudy(null, ESA_WEB + "/", "/");
+        else openStudy(STUDY_SUBJECTS[n], null);
+      }
+      else {
+        var it = todoData && todoData.items && todoData.items[n];
+        var isub = it ? studySubjectOfUrl(it.url) : null;
+        openStudy(isub, it && it.url, it && isub ? studyRouteOf(it, isub) : "");
+      }
+      return true;
+    }
+    var d = { up: -cols, down: cols, left: -1, right: 1 }[dir];
+    // 学習アプリの最下段の帯（ダッシュボード）: 下で入り、上で科目タイルへ戻る
+    if (p === "studyHome" && dir === "down" && pageSel < STUDY_SUBJECTS.length && pageSel + cols >= STUDY_SUBJECTS.length) d = els.length - 1 - pageSel;
+    if (p === "studyHome" && dir === "up" && pageSel === els.length - 1) d = STUDY_SUBJECTS.length - 1 - pageSel;
+    if (d === undefined) return true;
+    if (dir === "left" || dir === "right") {
+      if (cols === 1) return true;
+    }
+    var nx = pageSel + d;
+    if (nx < 0) {
+      if (dir === "up") {
+        uiMode = "filter";
+        filterSel = 2 + Math.max(0, PAGE_KEYS.indexOf(pageKey));
+        syncFilterUi();
+        syncPageSel();
+      }
+      return true;
+    }
+    if (nx >= els.length) return true;
+    pageSel = nx;
+    syncPageSel();
+    return true;
   }
   // 順位表のチームアイコンは web/icons/ に同梱（scripts/fetch_standings_icons.py）。
   // 2026-10-09 に配信元の証明書が新ルート(Sectigo R46)へ変わり、TV(Android 9)のWebViewが
@@ -3455,6 +3674,7 @@
     if (nwb && nwb.hidden) nwb.className = "";
     var sb = $("btn-study");
     if (sb && sb.hidden) sb.className = "";
+    syncPageSel();
     syncTransitAlert();
   }
 
@@ -3913,6 +4133,8 @@
     if ($("study-board")) $("study-board").hidden = !isStudyPage(k);
     if ($("standings-board")) $("standings-board").hidden = !isStandingsPage(k);
     if ($("takumi-board")) $("takumi-board").hidden = !isTakumiPage(k);
+    if ($("todo-board")) $("todo-board").hidden = parentPage(k) !== "todo";
+    if ($("study-home-board")) $("study-home-board").hidden = parentPage(k) !== "studyHome";
     if ($("winter-board")) $("winter-board").hidden = !isWinterPage(k);
     if ($("transit-board")) $("transit-board").hidden = true;
   }
@@ -3963,6 +4185,15 @@
       $("range-line").textContent = "2026 拓実の冬休み　12/26〜1/7";
       renderWinter();
       if (!winterData || Date.now() - winterLoadedAt > 10 * 60 * 1000) loadWinter();
+    } else if (parent === "todo") {
+      $("range-line").textContent = "きょうやること";
+      pageSel = 0;
+      renderTodo();
+      if (!todoData || Date.now() - todoLoadedAt > 2 * 60 * 1000) loadTodos();
+    } else if (parent === "studyHome") {
+      $("range-line").textContent = "学習アプリ　科目を選ぶ";
+      pageSel = 0;
+      renderStudyHome();
     } else if (isTakumiPage(parent)) {
       $("range-line").textContent = (KIOSK_META[parent] || {}).title || "Takumi";
       renderTakumi();
@@ -5808,7 +6039,7 @@
     prefetchWeek();
     clearKioskTimer();
     onKioskPageReady(kioskKey);
-    appLog({ event: "kiosk_on", v: "0.3.206" });
+    appLog({ event: "kiosk_on", v: "0.3.208" });
   }
   window.DashPhoneStart = function () {
     phoneWantSpeak = true;
@@ -6698,6 +6929,7 @@
       syncCursor();
       return;
     }
+    if (pageSelKey(dir)) return;
     if (pageKey !== "focus" && pageKey !== "week") {
       if (dir === "up") {
         uiMode = "filter";
@@ -6921,6 +7153,8 @@
     $("btn-week").addEventListener("click", function () { goPage("week"); });
     if ($("btn-standings")) $("btn-standings").addEventListener("click", function () { goPage("standings"); });
     if ($("btn-takumi")) $("btn-takumi").addEventListener("click", function () { goPage("takumi"); });
+    if ($("btn-todo")) $("btn-todo").addEventListener("click", function () { goPage("todo"); });
+    if ($("btn-study-home")) $("btn-study-home").addEventListener("click", function () { goPage("studyHome"); });
     if ($("btn-winter")) $("btn-winter").addEventListener("click", function () { goPage("winter"); });
     $("wk-prev").addEventListener("click", function () { noteInput(true); window.DashWeekColor("prev"); });
     $("wk-today").addEventListener("click", function () { noteInput(true); window.DashWeekColor("today"); });
@@ -6951,6 +7185,7 @@
       load();
       loadStudy();
       if (isTakumiPage(pageKey)) renderTakumi();
+      loadTodos();
     }
     clockDay = day;
     if (prevDay) prefetchWeek();
@@ -7003,6 +7238,7 @@
     loadStudy();
     loadStandings();
     loadTakumi();
+    loadTodos();
     if (studyDebug()) selectPage("study");
     if (isRemote()) selectPage("brief");
     resetIdle();
@@ -7015,6 +7251,7 @@
     setInterval(function () { loadStudy(); }, 5 * 60 * 1000);
     setInterval(function () { loadStandings(); }, 5 * 60 * 1000);
     setInterval(function () { loadTakumi(); }, 15 * 60 * 1000);
+    setInterval(function () { loadTodos(); }, 5 * 60 * 1000);
     document.addEventListener("keydown", function (ev) {
       window.DashNoteInput();
       var k = ev.keyCode;
