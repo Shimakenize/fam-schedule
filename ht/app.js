@@ -3660,8 +3660,34 @@
     syncWxFocus();
   }
 
+  // ヘッダーのページボタンを常に1段に収める。ボタンが増えても（やること・学習アプリ等）縮めて収める
+  var hdrFitQueued = false;
+  function fitHdrView() {
+    var hv = document.querySelector(".hdr-view");
+    if (!hv) return;
+    hv.classList.remove("wrap");
+    var fs = 13;
+    var pad = 8;
+    hv.style.setProperty("--hv-fs", fs + "px");
+    hv.style.setProperty("--hv-pad", pad + "px");
+    while (hv.scrollWidth > hv.clientWidth + 1 && fs > 9) {
+      fs -= 0.5;
+      pad = Math.max(3, pad - 0.5);
+      hv.style.setProperty("--hv-fs", fs + "px");
+      hv.style.setProperty("--hv-pad", pad + "px");
+    }
+    if (hv.scrollWidth > hv.clientWidth + 1) hv.classList.add("wrap");
+  }
+  function queueFitHdr() {
+    if (hdrFitQueued) return;
+    hdrFitQueued = true;
+    requestAnimationFrame(function () { hdrFitQueued = false; fitHdrView(); });
+  }
+  window.addEventListener("resize", queueFitHdr);
+
   function syncFilterUi() {
     rebuildPageLists();
+    queueFitHdr();
     $("btn-u13").className = (pageShowAll() ? "" : "on") + (uiMode === "filter" && filterSel === 0 ? " nav" : "");
     $("btn-all").className = (pageShowAll() ? "on" : "") + (uiMode === "filter" && filterSel === 1 ? " nav" : "");
     var i;
@@ -6039,7 +6065,7 @@
     prefetchWeek();
     clearKioskTimer();
     onKioskPageReady(kioskKey);
-    appLog({ event: "kiosk_on", v: "0.3.208" });
+    appLog({ event: "kiosk_on", v: "0.3.209" });
   }
   window.DashPhoneStart = function () {
     phoneWantSpeak = true;

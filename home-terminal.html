@@ -111,7 +111,7 @@
     .hdr-filters { display: flex; gap: 8px; }
     .hdr-cat { display: flex; gap: 6px; flex-shrink: 0; }
     /* ボタンが増えても時計・週キーを右へ押し出さないよう、縮めて2段に折り返せるようにする（2026-12-14） */
-    .hdr-view { display: flex; gap: 4px; flex: 0 1 auto; min-width: 0; flex-wrap: wrap; justify-content: flex-end; align-content: center; }
+    .hdr-view { display: flex; gap: 4px; flex: 0 1 auto; min-width: 0; flex-wrap: nowrap; justify-content: flex-end; align-content: center; }
     body.study-debug .hdr-cat,
     body.study-debug .week-keys { display: none; }
     .hdr-gap { flex: 1; min-width: 28px; }
@@ -120,8 +120,10 @@
       border: 1px solid #3a414c; background: transparent; color: #c5c0b6;
       font-size: 16px; font-weight: 600; letter-spacing: 0.06em;
     }
+    /* ページボタンは常に1段。足りなければ JS（fitHdrView）が --hv-fs / --hv-pad を段階的に縮める（2026-12-27）。最小でも収まらないときだけ折り返す */
+    .hdr-view.wrap { flex-wrap: wrap; }
     .hdr-view button {
-      min-width: 0; height: 36px; padding: 0 8px; font-size: 13px; letter-spacing: 0.02em; white-space: nowrap;
+      min-width: 0; height: 36px; padding: 0 var(--hv-pad, 8px); font-size: var(--hv-fs, 13px); letter-spacing: 0.02em; white-space: nowrap;
     }
     #kiosk-ind, .week-keys { flex-shrink: 0; }
     .hdr-filters button.on, .hdr-cat button.on, .hdr-view button.on {
@@ -2259,7 +2261,7 @@
       border-color: var(--gold);
       box-shadow: 0 0 0 3px rgba(201,176,138,0.45);
     }
-    /* リモコンのフォーカス表示を強化（TVで数m離れても分かる）。2026-12-23 v0.3.208
+    /* リモコンのフォーカス表示を強化（TVで数m離れても分かる）。2026-12-23 v0.3.209
        白+金の二重枠・金の塗り・軽い拡大。昼テーマは body の反転で白→黒になり明るい背景でも見える。 */
     body:not(.kiosk) .hdr-filters button.nav, body:not(.kiosk) .hdr-cat button.nav, body:not(.kiosk) .hdr-view button.nav,
     .sheet button.focus, #kiosk-resume:focus {
@@ -2795,6 +2797,6 @@
   <div id="toast" hidden></div>
   <aside id="ev-detail" hidden></aside>
   <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
-  <script src="ht/bridge.js?v=0.3.208-bb2f5b22"></script>
+  <script src="ht/bridge.js?v=0.3.209-bb2f5b22"></script>
 </body>
 </html>
