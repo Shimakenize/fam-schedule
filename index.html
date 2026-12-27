@@ -732,7 +732,7 @@
     window.__LIFF_ID__ = '';
     window.__APP_VERSION__ = '';
     /** GitHub Pages 配信の HTML リビジョン（GAS と独立・キャッシュ確認用） */
-    var __UI_BUILD__ = '20261222-1';
+    var __UI_BUILD__ = '20261228-1';
     window.__ALLOWED_GROUP_IDS__ = [];
     window.__SCHEDULE_REQUIRE_APPROVAL__ = true;
     window.__SHOW_IDENTITY_UI__ = false;
@@ -5240,7 +5240,7 @@
 
 /* ===== 冬休み特設View 共通描画（REGALIA_schedule_management / Sony_HomeTerminal で同一コード）===== */
 var WT_W = ["日", "月", "火", "水", "木", "金", "土"];
-var WT_HOL = { "2027-01-01": 1 };
+var WT_HOL = { "2027-01-01": 1, "2027-01-11": 1 };
 function wtPad(n) { return ("0" + n).slice(-2); }
 function wtIsoAdd(iso, n) {
   var p = iso.split("-");
@@ -5357,8 +5357,8 @@ function wtBuild(items, o) {
   return html;
 }
 
-    /* ---- 冬休み特設View（2026 拓実の冬休み 12/26〜1/7）---- */
-    var WINTER_FROM = '2026-12-26', WINTER_TO = '2027-01-07', WINTER_SHOW_FROM = '2026-12-10';
+    /* ---- 冬休み特設View（2026 拓実の冬休み 12/28〜1/11）---- */
+    var WINTER_FROM = '2026-12-28', WINTER_TO = '2027-01-11', WINTER_SHOW_FROM = '2026-12-10';
     function winterTodayIso() { var d = new Date(); return d.getFullYear() + '-' + wtPad(d.getMonth() + 1) + '-' + wtPad(d.getDate()); }
     function winterTabAllowed() {
       var t = winterTodayIso();
@@ -5408,15 +5408,15 @@ function wtBuild(items, o) {
     var WT_LEGEND = '<div class="wt-legend"><span><i style="background:#3fb27f"></i>練習</span><span><i style="background:#ec6a8d"></i>試合</span><span><i style="background:#b48cf2"></i>合宿・遠征</span><span><i style="background:#6fa8ff"></i>塾（青=英語 橙=数学 桃=国語 緑=理科 黄=社会）</span></div>';
     async function showWinterPanel() {
       var vc = document.getElementById('viewContent');
-      vc.innerHTML = '<div id="winterPanel"><div class="wt-bar"><h2>拓実の冬休み</h2><span style="color:#8da2bf;font-size:.85rem">12/26(土)〜1/7(木)</span><button type="button" id="winterPrintBtn">A4で印刷</button></div>' + WT_LEGEND + '<div id="winterBody">読み込み中…</div></div>';
+      vc.innerHTML = '<div id="winterPanel"><div class="wt-bar"><h2>拓実の冬休み</h2><span style="color:#8da2bf;font-size:.85rem">12/28(月)〜1/11(月)</span><button type="button" id="winterPrintBtn">A4で印刷</button></div>' + WT_LEGEND + '<div id="winterBody">読み込み中…</div></div>';
       var data = await fetchEventsRange(WINTER_FROM, WINTER_TO);
       var items = winterItems(data.events);
       document.getElementById('winterBody').innerHTML = wtBuild(items, winterOpts({}));
       var paper = document.getElementById('winterPaper');
       if (!paper) { paper = document.createElement('div'); paper.id = 'winterPaper'; document.body.appendChild(paper); }
       paper.className = 'wt-paper';
-      paper.innerHTML = '<h2>2026 拓実の冬休み</h2><div class="wt-ps">12/26(土)〜1/7(木)　REGALIA U-13・塾　／ 緑=練習 ピンク=試合 青系=塾 紫=合宿</div>' +
-        wtBuild(items, winterOpts({ perTier: 7, print: true, today: '' }));
+      paper.innerHTML = '<h2>2026 拓実の冬休み</h2><div class="wt-ps">12/28(月)〜1/11(月)　REGALIA U-13・塾　／ 緑=練習 ピンク=試合 青系=塾 紫=合宿</div>' +
+        wtBuild(items, winterOpts({ perTier: 8, print: true, today: '' }));
       document.getElementById('winterPrintBtn').addEventListener('click', function() {
         document.body.classList.add('winter-printing');
         setTimeout(function() { window.print(); }, 50);
