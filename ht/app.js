@@ -2547,9 +2547,25 @@
       ev._lane = lane;
       placed.push(ev);
     });
-    var n = 1;
-    placed.forEach(function (ev) { if (ev._lane + 1 > n) n = ev._lane + 1; });
-    placed.forEach(function (ev) { ev._lanes = n; });
+    // 横幅(_lanes)は「時間が連結している塊(cluster)」ごとに数える。
+    // 日全体の最大レーン数で割ると、夜の飲み会(17:30-23:00)が冬期・国語と重なって2レーンに
+    // なっただけで、重ならない朝の島田塾ブロックまで半幅になる（2026-12-28 12/28表示で発覚）。
+    // 再発防止: scripts/test_pack_lanes.js（CI test-standings-speak.yml と同居）。
+    var byStart = placed.slice().sort(function (a, b) { return a._ds - b._ds || a._de - b._de; });
+    var cluster = [];
+    var clusterEnd = -1;
+    var flush = function () {
+      var n = 1;
+      cluster.forEach(function (ev) { if (ev._lane + 1 > n) n = ev._lane + 1; });
+      cluster.forEach(function (ev) { ev._lanes = n; });
+      cluster = [];
+    };
+    byStart.forEach(function (ev) {
+      if (cluster.length && ev._ds >= clusterEnd) { flush(); clusterEnd = -1; }
+      cluster.push(ev);
+      if (ev._de > clusterEnd) clusterEnd = ev._de;
+    });
+    flush();
     return placed;
   }
 
@@ -6072,7 +6088,7 @@
     prefetchWeek();
     clearKioskTimer();
     onKioskPageReady(kioskKey);
-    appLog({ event: "kiosk_on", v: "0.3.210" });
+    appLog({ event: "kiosk_on", v: "0.3.211" });
   }
   window.DashPhoneStart = function () {
     phoneWantSpeak = true;
