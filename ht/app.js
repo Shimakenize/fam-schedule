@@ -1902,6 +1902,13 @@
     var i;
     for (i = 0; i < els.length; i++) els[i].classList.toggle("sel", uiMode !== "filter" && i === pageSel && !kioskOn);
   }
+  // やること／学習アプリの行・タイルを選んでいるとき、決定キーは起動に使う（巡回再開にしない）。
+  // 巡回を止めた後は kioskPaused のままなので、従来は決定キーが常に「再開」に取られ、行・タイルを開けなかった（2026-12-27 v0.3.210）。
+  function pageSelOwnsOk() {
+    var p = parentPage(pageKey);
+    if (p !== "todo" && p !== "studyHome") return false;
+    return !!pageSelEls()[pageSel];
+  }
   // 戻り値 true = このキーを処理した
   function pageSelKey(dir) {
     var p = parentPage(pageKey);
@@ -6065,7 +6072,7 @@
     prefetchWeek();
     clearKioskTimer();
     onKioskPageReady(kioskKey);
-    appLog({ event: "kiosk_on", v: "0.3.209" });
+    appLog({ event: "kiosk_on", v: "0.3.210" });
   }
   window.DashPhoneStart = function () {
     phoneWantSpeak = true;
@@ -6876,7 +6883,7 @@
     if (consumeKioskKey()) return;
     noteInput(true);
     // 巡回を一時停止中は決定キーで再開（ボタンのclickはpreventDefaultで発火しないため）
-    if (dir === "ok" && kioskPaused && !isPhone() && $("settings").hidden && !evDetailOpen && uiMode !== "filter") {
+    if (dir === "ok" && kioskPaused && !isPhone() && $("settings").hidden && !evDetailOpen && uiMode !== "filter" && !pageSelOwnsOk()) {
       resumeKioskCycle();
       return;
     }
