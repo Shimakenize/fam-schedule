@@ -1847,20 +1847,23 @@
     }
     try { window.open(webUrl || ESA_WEB + (sub ? sub.p : "/"), "_blank"); } catch (e) {}
   }
-  function todoItemHtml(t, idx) {
+  // やること／任意枠は四角いカードで並べる（2026-12-28 島田さん「任意項目と分からない。四角いカードで1ページに収めて」）
+  function todoCardHtml(t, idx, label) {
     var sub = studySubjectOfUrl(t.url);
     var ext = t.url && !sub;
     var tag = "";
-    if (t.from) tag += '<span class="td-tag">' + esc(t.from.slice(5).replace("-", "/")) + 'から</span>';
+    if (t.from) tag += '<span class="td-tag">' + esc(t.from.slice(5).replace("-", "/")) + "から</span>";
+    if (t.locked) tag += '<span class="td-tag lock">🔒</span>';
     var mins = t.minutes ? '<span class="td-min">記録 ' + t.minutes + " 分</span>" : "";
     if (t.running_since > 0) mins = '<span class="td-min run">⏱ 計測中</span>';
     var act = "";
-    if (sub && !t.done) act = '<span class="td-open">▶ ' + esc(sub.l) + "を開く</span>";
+    var canOpen = sub && !t.done && !t.locked;
+    if (canOpen) act = '<span class="td-open">▶ ' + esc(sub.l) + "を開く</span>";
     else if (ext && !t.done) act = '<span class="td-ext">スマホで開く</span>';
-    return '<div class="td-row' + (t.done ? " done" : "") + '"' + (sub && !t.done ? ' data-open="' + idx + '"' : "") + ">" +
-      '<span class="td-box">' + (t.done ? "✓" : "") + "</span>" +
-      '<span class="td-ttl">' + tag + esc(t.title) + (t.auto ? "（自動で完了）" : "") + "</span>" +
-      mins + act + "</div>";
+    return '<div class="td-card' + (t.done ? " done" : "") + (t.optional ? " opt" : "") + (t.locked ? " locked" : "") + '"' + (canOpen ? ' data-open="' + idx + '"' : "") + ">" +
+      '<div class="td-c1"><span class="td-box">' + (t.done ? "✓" : "") + "</span>" +
+      '<span class="td-ttl">' + tag + esc(label || t.title) + (t.auto ? "（自動で完了）" : "") + "</span></div>" +
+      '<div class="td-c2">' + mins + act + "</div></div>";
   }
   function renderTodo() {
     var el = $("todo-board");
@@ -1873,11 +1876,25 @@
     var left = items.filter(function (t) { return !t.done && !t.carried_to && !t.optional; }).length;   // 「時間があるなら進める事」(optional)は未完了に数えない（2026-12-28）
     var stale = todoLoadErr ? '<span class="tk-stale">更新失敗・前回データ</span>' : "";
     var h = '<div class="td-head"><span class="td-date">' + esc(takumiMdw(todoData.date || todayStr())) + "</span>" +
-      '<span class="td-left' + (left ? "" : " ok") + '">' + (left ? "あと " + left + " 件" : "ぜんぶ終わり！") + "</span>" + stale + "</div>" +
-      '<div class="td-list">';
-    var i;
-    for (i = 0; i < items.length; i++) h += todoItemHtml(items[i], i);
-    h += "</div>";
+      '<span class="td-left' + (left ? "" : " ok") + '">' + (left ? "あと " + left + " 件" : "ぜんぶ終わり！") + "</span>" + stale + "</div>";
+    var i, reg = "", opt = "", optN = 0, optDone = 0, rows = {}, order = [];
+    for (i = 0; i < items.length; i++) {
+      var t = items[i];
+      if (!t.optional) { reg += todoCardHtml(t, i); continue; }
+      optN++; if (t.done) optDone++;
+      // 「理科 Unit8（光）基本の動画を見る」→ 行「理科 Unit8（光）」＋カード「基本 動画」
+      var m = /^(.+?\s*Unit\s*\d+（[^）]*）)(基本|応用)の(動画|クイズ)/.exec(String(t.title || ""));
+      var key = m ? m[1] : "任意";
+      if (!rows[key]) { rows[key] = ""; order.push(key); }
+      rows[key] += todoCardHtml(t, i, m ? m[2] + "　" + m[3] : t.title);
+    }
+    h += '<div class="td-grid">' + reg + "</div>";
+    if (optN) {
+      h += '<div class="td-opt"><div class="td-opt-h"><span class="td-opt-b">任意</span>時間があるなら進める事' +
+        '<span class="td-opt-n">やらなくてOK・やった分は完了に数えます　' + optDone + "/" + optN + "</span></div>";
+      for (i = 0; i < order.length; i++) h += '<div class="td-opt-row"><span class="td-opt-l">' + esc(order[i]) + '</span><div class="td-opt-cards">' + rows[order[i]] + "</div></div>";
+      h += "</div>";
+    }
     el.innerHTML = h;
     syncPageSel();
   }
@@ -6093,7 +6110,7 @@
     prefetchWeek();
     clearKioskTimer();
     onKioskPageReady(kioskKey);
-    appLog({ event: "kiosk_on", v: "0.3.212" });
+    appLog({ event: "kiosk_on", v: "0.3.213" });
   }
   window.DashPhoneStart = function () {
     phoneWantSpeak = true;
