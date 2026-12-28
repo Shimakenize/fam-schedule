@@ -1870,7 +1870,7 @@
       return;
     }
     var items = todoData.items || [];
-    var left = items.filter(function (t) { return !t.done && !t.carried_to; }).length;
+    var left = items.filter(function (t) { return !t.done && !t.carried_to && !t.optional; }).length;   // 「時間があるなら進める事」(optional)は未完了に数えない（2026-12-28）
     var stale = todoLoadErr ? '<span class="tk-stale">更新失敗・前回データ</span>' : "";
     var h = '<div class="td-head"><span class="td-date">' + esc(takumiMdw(todoData.date || todayStr())) + "</span>" +
       '<span class="td-left' + (left ? "" : " ok") + '">' + (left ? "あと " + left + " 件" : "ぜんぶ終わり！") + "</span>" + stale + "</div>" +
