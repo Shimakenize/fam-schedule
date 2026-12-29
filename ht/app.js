@@ -65,6 +65,8 @@
   var PAGE_MS = 15 * 1000;
   // 一時停止したまま再開を忘れることが増えたため、TV/PCは無入力5分で自動的に巡回を再開する（2026-12-29）
   var pauseAutoResumeTimer = null;
+  var pauseAutoResumeTickTimer = null;
+  var pauseAutoResumeDeadline = 0;
   var PAUSE_AUTO_RESUME_MS = 5 * 60 * 1000;
   var SPEAK_HOLD_MS = 5 * 1000;
   var SPEAK_FAILSAFE_MS = 90 * 1000;
@@ -6114,7 +6116,7 @@
     prefetchWeek();
     clearKioskTimer();
     onKioskPageReady(kioskKey);
-    appLog({ event: "kiosk_on", v: "0.3.214" });
+    appLog({ event: "kiosk_on", v: "0.3.215" });
   }
   window.DashPhoneStart = function () {
     phoneWantSpeak = true;
@@ -6218,16 +6220,35 @@
     clearInterval(kioskTimer);
     kioskTimer = null;
   }
+  function setResumeRemainText(s) {
+    var el = $("kiosk-resume-remain");
+    if (el) el.textContent = s || "";
+  }
+  function tickPauseAutoResumeCountdown() {
+    if (!pauseAutoResumeDeadline) return;
+    var remainMs = pauseAutoResumeDeadline - Date.now();
+    var totalSec = Math.max(0, Math.ceil(remainMs / 1000));
+    var m = Math.floor(totalSec / 60);
+    var s = totalSec % 60;
+    setResumeRemainText(m + ":" + (s < 10 ? "0" : "") + s);
+  }
   function clearPauseAutoResumeTimer() {
     clearTimeout(pauseAutoResumeTimer);
     pauseAutoResumeTimer = null;
+    clearInterval(pauseAutoResumeTickTimer);
+    pauseAutoResumeTickTimer = null;
+    pauseAutoResumeDeadline = 0;
+    setResumeRemainText("");
   }
   function armPauseAutoResume() {
     clearPauseAutoResumeTimer();
     if (isPhone() || isRemote() || studyDebug()) return;
+    pauseAutoResumeDeadline = Date.now() + PAUSE_AUTO_RESUME_MS;
     pauseAutoResumeTimer = setTimeout(function () {
       if (kioskPaused) resumeKioskCycle();
     }, PAUSE_AUTO_RESUME_MS);
+    tickPauseAutoResumeCountdown();
+    pauseAutoResumeTickTimer = setInterval(tickPauseAutoResumeCountdown, 1000);
   }
   function syncPauseBtn() {
     var btn = $("btn-pause");
