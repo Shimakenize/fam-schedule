@@ -1941,18 +1941,13 @@ function wtColHtml(items, o) {
     el.innerHTML = h;
     syncPageSel();
   }
+  // 学習アプリページ = StudyApp の生徒トップ（生徒プロファイルで入った状態）。2026-12-29 島田さん指示。
+  // 科目8タイルはやめた。決定で StudyAppOnTV を /?mode=son（studyMode=son）で起動する。
   function renderStudyHome() {
     var el = $("study-home-board");
     if (!el) return;
-    var h = '<div class="sh-note">科目を選ぶと StudyAppOnTV でその科目の Unit・動画・Quiz が開きます（決定キー）。下の帯は生徒トップ（学習ダッシュボード）</div><div class="sh-grid">';
-    var i;
-    for (i = 0; i < STUDY_SUBJECTS.length; i++) {
-      var s = STUDY_SUBJECTS[i];
-      h += '<div class="sh-tile" data-open="' + i + '" style="--sc:' + s.c + '"><span class="sh-i">' + esc(s.i) + '</span><span class="sh-l">' + esc(s.l) + "</span></div>";
-    }
-    h += '<div class="sh-tile sh-home" data-open="home"><span class="sh-l">学習ダッシュボード（生徒トップ）を開く</span></div>';
-    h += "</div>";
-    el.innerHTML = h;
+    el.innerHTML = '<div class="sh-note">決定キーで StudyApp の生徒トップ（学習ダッシュボード）を、生徒プロファイルで開きます</div>' +
+      '<div class="sh-grid"><div class="sh-tile sh-home" data-open="home"><span class="sh-i">学</span><span class="sh-l">生徒トップを開く</span><span class="sh-s">生徒プロファイル</span></div></div>';
     syncPageSel();
   }
   function pageSelEls() {
@@ -1985,8 +1980,7 @@ function wtColHtml(items, o) {
       if (!el) return true;
       var n = Number(el.getAttribute("data-open"));
       if (p === "studyHome") {
-        if (el.getAttribute("data-open") === "home") openStudy(null, ESA_WEB + "/", "/");
-        else openStudy(STUDY_SUBJECTS[n], null);
+        openStudy(null, ESA_WEB + "/", "/?mode=son");
       }
       else {
         var it = todoData && todoData.items && todoData.items[n];
@@ -1996,9 +1990,7 @@ function wtColHtml(items, o) {
       return true;
     }
     var d = { up: -cols, down: cols, left: -1, right: 1 }[dir];
-    // 学習アプリの最下段の帯（ダッシュボード）: 下で入り、上で科目タイルへ戻る
-    if (p === "studyHome" && dir === "down" && pageSel < STUDY_SUBJECTS.length && pageSel + cols >= STUDY_SUBJECTS.length) d = els.length - 1 - pageSel;
-    if (p === "studyHome" && dir === "up" && pageSel === els.length - 1) d = STUDY_SUBJECTS.length - 1 - pageSel;
+    if (p === "studyHome" && dir !== "up") return true;
     if (d === undefined) return true;
     if (dir === "left" || dir === "right") {
       if (cols === 1) return true;
@@ -6154,7 +6146,7 @@ function wtColHtml(items, o) {
     prefetchWeek();
     clearKioskTimer();
     onKioskPageReady(kioskKey);
-    appLog({ event: "kiosk_on", v: "0.3.217" });
+    appLog({ event: "kiosk_on", v: "0.3.218" });
   }
   window.DashPhoneStart = function () {
     phoneWantSpeak = true;

@@ -782,9 +782,11 @@
     .td-card.opt .td-c1 { align-items: center; }
     .td-card.sel, .sh-tile.sel { border-color: #FFC83D; box-shadow: 0 0 0 3px #fff, 0 0 0 7px #FFC83D; }
     .sh-note { font-size: 20px; color: var(--muted); margin-bottom: 14px; }
-    .sh-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(2, 1fr) 90px; gap: 18px; }
+    .sh-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr; grid-template-rows: 1fr; gap: 18px; }
     .sh-home { grid-column: 1 / -1; background: #1F2937; border: 3px solid #4b5563; }
-    .sh-home .sh-l { font-size: 32px; }
+    .sh-home .sh-l { font-size: 64px; }
+    .sh-home .sh-i { font-size: 180px; }
+    .sh-home .sh-s { font-size: 32px; color: var(--muted); }
     .sh-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; border-radius: 22px; background: var(--sc); color: #fff; border: 3px solid transparent; }
     .sh-i { font-size: 96px; font-weight: 900; line-height: 1; }
     .sh-l { font-size: 40px; font-weight: 800; }
@@ -2827,6 +2829,6 @@
   <div id="toast" hidden></div>
   <aside id="ev-detail" hidden></aside>
   <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
-  <script src="ht/bridge.js?v=0.3.217-bb2f5b22"></script>
+  <script src="ht/bridge.js?v=0.3.218-bb2f5b22"></script>
 </body>
 </html>
