@@ -63,6 +63,9 @@
   var kioskTimer = null;
   var IDLE_MS = 30 * 1000;
   var PAGE_MS = 15 * 1000;
+  // 一時停止したまま再開を忘れることが増えたため、TV/PCは無入力5分で自動的に巡回を再開する（2026-12-29）
+  var pauseAutoResumeTimer = null;
+  var PAUSE_AUTO_RESUME_MS = 5 * 60 * 1000;
   var SPEAK_HOLD_MS = 5 * 1000;
   var SPEAK_FAILSAFE_MS = 90 * 1000;
   // WHY (v0.3.189 RCA): 上限48だと「…GROUP Bの試合結果です。」が単独チャンクになり、
@@ -4177,6 +4180,7 @@
         focusResumeBtn();
       }
     }
+    if (kioskPaused) armPauseAutoResume();
     resetIdle();
   }
   function focusResumeBtn() {
@@ -6110,7 +6114,7 @@
     prefetchWeek();
     clearKioskTimer();
     onKioskPageReady(kioskKey);
-    appLog({ event: "kiosk_on", v: "0.3.213" });
+    appLog({ event: "kiosk_on", v: "0.3.214" });
   }
   window.DashPhoneStart = function () {
     phoneWantSpeak = true;
@@ -6214,6 +6218,17 @@
     clearInterval(kioskTimer);
     kioskTimer = null;
   }
+  function clearPauseAutoResumeTimer() {
+    clearTimeout(pauseAutoResumeTimer);
+    pauseAutoResumeTimer = null;
+  }
+  function armPauseAutoResume() {
+    clearPauseAutoResumeTimer();
+    if (isPhone() || isRemote() || studyDebug()) return;
+    pauseAutoResumeTimer = setTimeout(function () {
+      if (kioskPaused) resumeKioskCycle();
+    }, PAUSE_AUTO_RESUME_MS);
+  }
   function syncPauseBtn() {
     var btn = $("btn-pause");
     if (!btn) return;
@@ -6230,10 +6245,12 @@
     syncBodyClass();
     syncPauseBtn();
     focusResumeBtn();
+    armPauseAutoResume();
     appLog({ event: "kiosk_pause" });
   }
   function resumeKioskCycle() {
     kioskPaused = false;
+    clearPauseAutoResumeTimer();
     syncPauseBtn();
     if (kioskOn) {
       syncBodyClass();
