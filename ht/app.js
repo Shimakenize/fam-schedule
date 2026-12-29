@@ -1598,26 +1598,42 @@
     });
     return list;
   }
-  function wtColHtml(items, o) {
-    var span = o.h1 - o.h0;
-    var h = "";
-    var off = !items.length;
-    wtLanes(items).forEach(function (it) {
-      var s = Math.max(it.start, o.h0 * 60);
-      var e = Math.min(Math.max(it.end, it.start + 30), o.h1 * 60);
-      var top = (s - o.h0 * 60) / (span * 60) * 100;
-      var ht = (e - s) / (span * 60) * 100;
-      var w = 100 / it.lanes;
-      var cls = "wt-ev wt-k-" + it.kind + (it.kind === "juku" ? wtJukuSub(it.title) : "") + (it.cancel ? " wt-cancel" : "");
-      h += '<div class="' + cls + '" style="top:' + top.toFixed(2) + "%;height:" + ht.toFixed(2) + "%;left:calc(" + (w * it.lane).toFixed(2) + "% + 2px);width:calc(" + w.toFixed(2) + '% - 4px)">' +
-        "<b>" + wtEsc(it.title) + "</b>" +
-        '<span class="wt-t">' + wtFmt(it.start) + "–" + wtFmt(it.end) + "</span>" +
-        (it.sub ? '<span class="wt-s">' + wtEsc(it.sub) + "</span>" : "") + "</div>";
-    });
-    if (off) h += '<div class="wt-offtxt">' + (o.print ? "" : "予定なし") + "</div>";
-    return '<div class="wt-col' + (off ? " wt-off" : "") + '">' + h + "</div>";
-  }
-  // 1段分（days配列）のタイムライン
+  function wtMarksHtml(marks) {
+  return marks.map(function (x) { return "<span>" + wtFmt(x.m) + " " + wtEsc(x.label) + "</span>"; }).join("");
+}
+function wtColHtml(items, o) {
+  var span = o.h1 - o.h0;
+  var h = "";
+  var off = !items.length;
+  function pct(m) { return (Math.min(Math.max(m, o.h0 * 60), o.h1 * 60) - o.h0 * 60) / (span * 60) * 100; }
+  wtLanes(items).forEach(function (it) {
+    var ms = it.ms != null ? it.ms : it.start;
+    var me = it.me != null ? it.me : it.end;
+    var s = Math.max(ms, o.h0 * 60);
+    var e = Math.min(Math.max(me, ms + 30), o.h1 * 60);
+    var top = (s - o.h0 * 60) / (span * 60) * 100;
+    var ht = (e - s) / (span * 60) * 100;
+    var w = 100 / it.lanes;
+    var pos = "left:calc(" + (w * it.lane).toFixed(2) + "% + 2px);width:calc(" + w.toFixed(2) + "% - 4px)";
+    var cls = "wt-ev wt-k-" + it.kind + (it.kind === "juku" ? wtJukuSub(it.title) : "") + (it.cancel ? " wt-cancel" : "");
+    // pre-event（集合・出発）／post-event（解散・帰着）は本編の前後に別帯で表示（本編の時刻とは混ぜない）
+    if (it.pre && it.pre.length) {
+      var p0 = pct(it.pre[0].m), p1 = pct(ms);
+      h += '<div class="wt-seg wt-seg-pre' + (it.cancel ? " wt-cancel" : "") + '" style="top:' + p0.toFixed(2) + "%;height:" + Math.max(p1 - p0, 1).toFixed(2) + "%;" + pos + '">' + wtMarksHtml(it.pre) + "</div>";
+    }
+    if (it.post && it.post.length) {
+      var q0 = pct(me), q1 = pct(it.post[it.post.length - 1].m);
+      h += '<div class="wt-seg wt-seg-post' + (it.cancel ? " wt-cancel" : "") + '" style="top:' + q0.toFixed(2) + "%;height:" + Math.max(q1 - q0, 1).toFixed(2) + "%;" + pos + '">' + wtMarksHtml(it.post) + "</div>";
+    }
+    h += '<div class="' + cls + '" style="top:' + top.toFixed(2) + "%;height:" + ht.toFixed(2) + "%;" + pos + '">' +
+      "<b>" + wtEsc(it.title) + "</b>" +
+      '<span class="wt-t">' + wtFmt(ms) + "–" + wtFmt(me) + "</span>" +
+      (it.sub ? '<span class="wt-s">' + wtEsc(it.sub) + "</span>" : "") + "</div>";
+  });
+  if (off) h += '<div class="wt-offtxt">' + (o.print ? "" : "予定なし") + "</div>";
+  return '<div class="wt-col' + (off ? " wt-off" : "") + '">' + h + "</div>";
+}
+// 1段分（days配列）のタイムライン
   function wtTierHtml(days, byDay, o) {
     var span = o.h1 - o.h0;
     var ncol = Math.max(days.length, o.perTier || 0);
@@ -1703,6 +1719,13 @@
       if (!(kind === "juku" || f.hasU13 || f.isAll)) return;
       var r = displayRange(ev);
       if (!r) return;
+      // 本編の時刻は event_time のみ。pre/post は別帯（集合・出発／解散・帰着）で表示する
+      var ms = r.core.start, me = Math.max(r.core.end, r.core.start + 30);
+      var preMarks = [], postMarks = [];
+      if (kind !== "juku") {
+        if (!preSrcIsFallback(ev)) preMarks = labeledTimes(preSrc(ev)).filter(function (x) { return x.m < ms; }).sort(function (a, b) { return a.m - b.m; });
+        postMarks = labeledTimes(postSrc(ev)).filter(function (x) { return x.m > me; }).sort(function (a, b) { return a.m - b.m; });
+      }
       var title = ev.title || (kind === "tr" ? "練習" : "");
       if (kind === "tr") title = "練習" + (ev.title && ev.title !== "練習" ? " " + ev.title : "");
       if (kind === "match" && title) title = "vs " + String(title).replace(/^vs\s*/i, "");
@@ -1712,10 +1735,16 @@
       var sub = ev.venue || "";
       if (f.isAll && kind !== "juku") sub = (sub ? sub + " " : "") + "(全体)";
       if (kind !== "juku") {
-        var note = [ev.pre_event_coach, ev.post_event_coach].filter(Boolean).join(" / ");
+        // 時刻つきで帯に出せなかった pre/post だけ文章で残す
+        var note = [];
+        if (!preMarks.length && !preSrcIsFallback(ev)) note.push([ev.pre_event_coach, ev.pre_event_user].filter(Boolean).join(" / "));
+        if (!postMarks.length) note.push([ev.post_event_coach, ev.post_event_user].filter(Boolean).join(" / "));
+        note = note.filter(Boolean).join(" / ");
         if (note) sub = (sub ? sub + " ｜ " : "") + note;
       }
-      items.push({ date: d, start: r.start, end: Math.max(r.end, r.start + 30), kind: kind, title: title, sub: sub, cancel: isCancelledEv(ev) });
+      var st = preMarks.length ? preMarks[0].m : ms;
+      var en = postMarks.length ? postMarks[postMarks.length - 1].m : me;
+      items.push({ date: d, start: st, end: en, ms: ms, me: me, pre: preMarks, post: postMarks, kind: kind, title: title, sub: sub, cancel: isCancelledEv(ev) });
     });
     return items;
   }
@@ -1730,7 +1759,7 @@
       el.innerHTML = '<div class="study-note">' + (winterLoadErr ? "冬休みのデータを取得できません（" + esc(winterLoadErr.slice(0, 60)) + "）" : "読み込み中…") + "</div>";
       return;
     }
-    var legend = '<div class="wt-legend"><span><i style="background:#3fb27f"></i>練習</span><span><i style="background:#ec6a8d"></i>試合</span><span><i style="background:#b48cf2"></i>合宿・遠征</span><span><i style="background:#6fa8ff"></i>塾（青=英語 橙=数学 桃=国語 緑=理科 黄=社会）</span></div>';
+    var legend = '<div class="wt-legend"><span><i style="background:#3fb27f"></i>練習</span><span><i style="background:#ec6a8d"></i>試合</span><span><i style="background:#b48cf2"></i>合宿・遠征</span><span><i style="background:#6fa8ff"></i>塾（青=英語 橙=数学 桃=国語 緑=理科 黄=社会）</span><span><i style="background:repeating-linear-gradient(135deg,#6f86a8 0 2px,#33465f 2px 4px)"></i>集合・出発／解散・帰着（点線の帯）</span></div>';
     var left = Math.max(0, Math.round((new Date(WINTER_TO + "T23:59:00") - new Date()) / 86400000));
     var head = '<div class="wt-head"><b>拓実の冬休み</b><span>' + winterRangeLabel() + '</span>' + (todayStr() <= WINTER_TO ? "<em>冬休み終了まで あと" + left + "日</em>" : "") + "</div>";
     el.innerHTML = head + legend + wtBuild(winterItems(winterData.events), { from: WINTER_FROM, to: WINTER_TO, today: todayStr(), h0: 6, h1: 22 });
@@ -6116,7 +6145,7 @@
     prefetchWeek();
     clearKioskTimer();
     onKioskPageReady(kioskKey);
-    appLog({ event: "kiosk_on", v: "0.3.215" });
+    appLog({ event: "kiosk_on", v: "0.3.216" });
   }
   window.DashPhoneStart = function () {
     phoneWantSpeak = true;
