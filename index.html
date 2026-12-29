@@ -635,6 +635,10 @@
 .wt-k-juku{background:#223f73;border-color:#6fa8ff}.wt-k-camp{background:#47306f;border-color:#b48cf2}.wt-k-other{background:#3b4658;border-color:#8da2bf}
 .wt-k-juku.wt-math{border-color:#ffb36b}.wt-k-juku.wt-jp{border-color:#ff8fa3}.wt-k-juku.wt-sci{border-color:#7ee0a5}.wt-k-juku.wt-soc{border-color:#ffd166}
 .wt-cancel{opacity:.5;text-decoration:line-through}
+.wt-seg{position:absolute;box-sizing:border-box;border-radius:5px;padding:1px 4px;font-size:10px;line-height:1.2;overflow:hidden;color:#cfe0f5;background:repeating-linear-gradient(135deg,rgba(255,255,255,.10) 0 4px,rgba(255,255,255,.03) 4px 8px);border:1px dashed #6f86a8}
+.wt-seg span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wt-seg-pre{border-bottom:0;border-radius:5px 5px 0 0}.wt-seg-post{border-top:0;border-radius:0 0 5px 5px}
+.wt-paper .wt-seg{background:#fff;color:#222;border:.25mm dashed #555;font-size:6.4pt;padding:.3mm .8mm}
 .wt-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:#8da2bf;margin:4px 0 8px}
 .wt-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 /* 印刷(A4縦)：白地カラー。1段=6日×2段 */
@@ -732,7 +736,7 @@
     window.__LIFF_ID__ = '';
     window.__APP_VERSION__ = '';
     /** GitHub Pages 配信の HTML リビジョン（GAS と独立・キャッシュ確認用） */
-    var __UI_BUILD__ = '20261228-1';
+    var __UI_BUILD__ = '20261229-1';
     window.__ALLOWED_GROUP_IDS__ = [];
     window.__SCHEDULE_REQUIRE_APPROVAL__ = true;
     window.__SHOW_IDENTITY_UI__ = false;
@@ -5301,20 +5305,36 @@ function wtLanes(list) {
   });
   return list;
 }
+function wtMarksHtml(marks) {
+  return marks.map(function (x) { return "<span>" + wtFmt(x.m) + " " + wtEsc(x.label) + "</span>"; }).join("");
+}
 function wtColHtml(items, o) {
   var span = o.h1 - o.h0;
   var h = "";
   var off = !items.length;
+  function pct(m) { return (Math.min(Math.max(m, o.h0 * 60), o.h1 * 60) - o.h0 * 60) / (span * 60) * 100; }
   wtLanes(items).forEach(function (it) {
-    var s = Math.max(it.start, o.h0 * 60);
-    var e = Math.min(Math.max(it.end, it.start + 30), o.h1 * 60);
+    var ms = it.ms != null ? it.ms : it.start;
+    var me = it.me != null ? it.me : it.end;
+    var s = Math.max(ms, o.h0 * 60);
+    var e = Math.min(Math.max(me, ms + 30), o.h1 * 60);
     var top = (s - o.h0 * 60) / (span * 60) * 100;
     var ht = (e - s) / (span * 60) * 100;
     var w = 100 / it.lanes;
+    var pos = "left:calc(" + (w * it.lane).toFixed(2) + "% + 2px);width:calc(" + w.toFixed(2) + "% - 4px)";
     var cls = "wt-ev wt-k-" + it.kind + (it.kind === "juku" ? wtJukuSub(it.title) : "") + (it.cancel ? " wt-cancel" : "");
-    h += '<div class="' + cls + '" style="top:' + top.toFixed(2) + "%;height:" + ht.toFixed(2) + "%;left:calc(" + (w * it.lane).toFixed(2) + "% + 2px);width:calc(" + w.toFixed(2) + '% - 4px)">' +
+    // pre-event（集合・出発）／post-event（解散・帰着）は本編の前後に別帯で表示（本編の時刻とは混ぜない）
+    if (it.pre && it.pre.length) {
+      var p0 = pct(it.pre[0].m), p1 = pct(ms);
+      h += '<div class="wt-seg wt-seg-pre' + (it.cancel ? " wt-cancel" : "") + '" style="top:' + p0.toFixed(2) + "%;height:" + Math.max(p1 - p0, 1).toFixed(2) + "%;" + pos + '">' + wtMarksHtml(it.pre) + "</div>";
+    }
+    if (it.post && it.post.length) {
+      var q0 = pct(me), q1 = pct(it.post[it.post.length - 1].m);
+      h += '<div class="wt-seg wt-seg-post' + (it.cancel ? " wt-cancel" : "") + '" style="top:' + q0.toFixed(2) + "%;height:" + Math.max(q1 - q0, 1).toFixed(2) + "%;" + pos + '">' + wtMarksHtml(it.post) + "</div>";
+    }
+    h += '<div class="' + cls + '" style="top:' + top.toFixed(2) + "%;height:" + ht.toFixed(2) + "%;" + pos + '">' +
       "<b>" + wtEsc(it.title) + "</b>" +
-      '<span class="wt-t">' + wtFmt(it.start) + "–" + wtFmt(it.end) + "</span>" +
+      '<span class="wt-t">' + wtFmt(ms) + "–" + wtFmt(me) + "</span>" +
       (it.sub ? '<span class="wt-s">' + wtEsc(it.sub) + "</span>" : "") + "</div>";
   });
   if (off) h += '<div class="wt-offtxt">' + (o.print ? "" : "予定なし") + "</div>";
@@ -5371,6 +5391,19 @@ function wtBuild(items, o) {
       while ((m = re.exec(s))) out.push(+m[1] * 60 + +m[2]);
       return out;
     }
+    function wtLabeledTimes(src) {
+      var s = String(src || ''), hits = [], re = /(\d{1,2})\s*[:：]\s*([0-5]\d)/g, m, out = [];
+      while ((m = re.exec(s))) hits.push({ a: m.index, b: re.lastIndex, m: +m[1] * 60 + +m[2] });
+      function trim(t) { return String(t).replace(/^[\s·・、,，/／\-–—〜~:：]+/, '').replace(/[\s·・、,，/／]+$/, ''); }
+      hits.forEach(function(h, i) {
+        var after = trim(s.slice(h.b, i + 1 < hits.length ? hits[i + 1].a : s.length));
+        var before = trim(s.slice(i > 0 ? hits[i - 1].b : 0, h.a));
+        if (before.indexOf(' ') >= 0) before = before.split(/\s+/).pop();
+        var label = after || before;
+        if (label) out.push({ m: h.m, label: label });
+      });
+      return out;
+    }
     function winterItems(events) {
       var items = [];
       (events || []).forEach(function(e) {
@@ -5392,11 +5425,18 @@ function wtBuild(items, o) {
         if (kind === 'tr' && lg && title === '練習' && lg !== '練習') title = '練習 ' + lg;
         var sub = e.venue || '';
         if (/^all$/i.test(cat.trim()) && kind !== 'juku') sub = (sub ? sub + ' ' : '') + '(全体)';
+        var preMarks = [], postMarks = [];
         if (kind !== 'juku') {
-          var note = [e.pre_event_coach, e.post_event_coach].filter(Boolean).join(' / ');
+          var enMain = Math.max(en, st + 30);
+          preMarks = wtLabeledTimes([e.pre_event_coach, e.pre_event_user].filter(Boolean).join(' · ')).filter(function(x) { return x.m < st; }).sort(function(a, b) { return a.m - b.m; });
+          postMarks = wtLabeledTimes([e.post_event_coach, e.post_event_user].filter(Boolean).join(' · ')).filter(function(x) { return x.m > enMain; }).sort(function(a, b) { return a.m - b.m; });
+          var note = [];
+          if (!preMarks.length) note.push([e.pre_event_coach, e.pre_event_user].filter(Boolean).join(' / '));
+          if (!postMarks.length) note.push([e.post_event_coach, e.post_event_user].filter(Boolean).join(' / '));
+          note = note.filter(Boolean).join(' / ');
           if (note) sub = (sub ? sub + ' ｜ ' : '') + note;
         }
-        items.push({ date: d, start: st, end: en, kind: kind, title: title, sub: sub });
+        items.push({ date: d, start: preMarks.length ? preMarks[0].m : st, end: postMarks.length ? postMarks[postMarks.length - 1].m : Math.max(en, st + 30), ms: st, me: Math.max(en, st + 30), pre: preMarks, post: postMarks, kind: kind, title: title, sub: sub });
       });
       return items;
     }
@@ -5405,7 +5445,7 @@ function wtBuild(items, o) {
       for (var k in extra) o[k] = extra[k];
       return o;
     }
-    var WT_LEGEND = '<div class="wt-legend"><span><i style="background:#3fb27f"></i>練習</span><span><i style="background:#ec6a8d"></i>試合</span><span><i style="background:#b48cf2"></i>合宿・遠征</span><span><i style="background:#6fa8ff"></i>塾（青=英語 橙=数学 桃=国語 緑=理科 黄=社会）</span></div>';
+    var WT_LEGEND = '<div class="wt-legend"><span><i style="background:#3fb27f"></i>練習</span><span><i style="background:#ec6a8d"></i>試合</span><span><i style="background:#b48cf2"></i>合宿・遠征</span><span><i style="background:#6fa8ff"></i>塾（青=英語 橙=数学 桃=国語 緑=理科 黄=社会）</span><span><i style="background:repeating-linear-gradient(135deg,#6f86a8 0 2px,#33465f 2px 4px)"></i>集合・出発／解散・帰着（点線の帯）</span></div>';
     async function showWinterPanel() {
       var vc = document.getElementById('viewContent');
       vc.innerHTML = '<div id="winterPanel"><div class="wt-bar"><h2>拓実の冬休み</h2><span style="color:#8da2bf;font-size:.85rem">12/28(月)〜1/11(月)</span><button type="button" id="winterPrintBtn">A4で印刷</button></div>' + WT_LEGEND + '<div id="winterBody">読み込み中…</div></div>';
