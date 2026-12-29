@@ -1601,6 +1601,14 @@
   function wtMarksHtml(marks) {
   return marks.map(function (x) { return "<span>" + wtFmt(x.m) + " " + wtEsc(x.label) + "</span>"; }).join("");
 }
+// 終わったイベント（日付が今日より前、または今日で最終時刻(post含む)を過ぎた）かどうか
+function wtItemPast(it) {
+  var today = todayStr();
+  if (it.date < today) return true;
+  if (it.date > today) return false;
+  var n = new Date();
+  return it.end <= n.getHours() * 60 + n.getMinutes();
+}
 function wtColHtml(items, o) {
   var span = o.h1 - o.h0;
   var h = "";
@@ -1615,15 +1623,16 @@ function wtColHtml(items, o) {
     var ht = (e - s) / (span * 60) * 100;
     var w = 100 / it.lanes;
     var pos = "left:calc(" + (w * it.lane).toFixed(2) + "% + 2px);width:calc(" + w.toFixed(2) + "% - 4px)";
-    var cls = "wt-ev wt-k-" + it.kind + (it.kind === "juku" ? wtJukuSub(it.title) : "") + (it.cancel ? " wt-cancel" : "");
+    var done = !it.cancel && wtItemPast(it);
+    var cls = "wt-ev wt-k-" + it.kind + (it.kind === "juku" ? wtJukuSub(it.title) : "") + (it.cancel ? " wt-cancel" : "") + (done ? " wt-done" : "");
     // pre-event（集合・出発）／post-event（解散・帰着）は本編の前後に別帯で表示（本編の時刻とは混ぜない）
     if (it.pre && it.pre.length) {
       var p0 = pct(it.pre[0].m), p1 = pct(ms);
-      h += '<div class="wt-seg wt-seg-pre' + (it.cancel ? " wt-cancel" : "") + '" style="top:' + p0.toFixed(2) + "%;height:" + Math.max(p1 - p0, 1).toFixed(2) + "%;" + pos + '">' + wtMarksHtml(it.pre) + "</div>";
+      h += '<div class="wt-seg wt-seg-pre' + (it.cancel ? " wt-cancel" : "") + (done ? " wt-done" : "") + '" style="top:' + p0.toFixed(2) + "%;height:" + Math.max(p1 - p0, 1).toFixed(2) + "%;" + pos + '">' + wtMarksHtml(it.pre) + "</div>";
     }
     if (it.post && it.post.length) {
       var q0 = pct(me), q1 = pct(it.post[it.post.length - 1].m);
-      h += '<div class="wt-seg wt-seg-post' + (it.cancel ? " wt-cancel" : "") + '" style="top:' + q0.toFixed(2) + "%;height:" + Math.max(q1 - q0, 1).toFixed(2) + "%;" + pos + '">' + wtMarksHtml(it.post) + "</div>";
+      h += '<div class="wt-seg wt-seg-post' + (it.cancel ? " wt-cancel" : "") + (done ? " wt-done" : "") + '" style="top:' + q0.toFixed(2) + "%;height:" + Math.max(q1 - q0, 1).toFixed(2) + "%;" + pos + '">' + wtMarksHtml(it.post) + "</div>";
     }
     h += '<div class="' + cls + '" style="top:' + top.toFixed(2) + "%;height:" + ht.toFixed(2) + "%;" + pos + '">' +
       "<b>" + wtEsc(it.title) + "</b>" +
@@ -6145,7 +6154,7 @@ function wtColHtml(items, o) {
     prefetchWeek();
     clearKioskTimer();
     onKioskPageReady(kioskKey);
-    appLog({ event: "kiosk_on", v: "0.3.216" });
+    appLog({ event: "kiosk_on", v: "0.3.217" });
   }
   window.DashPhoneStart = function () {
     phoneWantSpeak = true;
