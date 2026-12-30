@@ -6213,7 +6213,7 @@ function wtColHtml(items, o) {
     prefetchWeek();
     clearKioskTimer();
     onKioskPageReady(kioskKey);
-    appLog({ event: "kiosk_on", v: "0.3.220" });
+    appLog({ event: "kiosk_on", v: "0.3.221" });
   }
   window.DashPhoneStart = function () {
     phoneWantSpeak = true;
