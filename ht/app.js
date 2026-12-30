@@ -1941,15 +1941,56 @@ function wtColHtml(items, o) {
     el.innerHTML = h;
     syncPageSel();
   }
-  // 学習アプリページ = StudyApp の生徒トップ（生徒プロファイルで入った状態）。2026-12-29 島田さん指示。
-  // 科目8タイルはやめた。決定で StudyAppOnTV を /?mode=son（studyMode=son）で起動する。
+  // 学習アプリページ = StudyApp の生徒トップの中身を、この枠に直接出す（2026-12-30 島田さん指示。中継の1枚はやめた）。
+  // web/study/ は StudyAppOnTV（shared/）のコピーを ?embed=1 で iframe 表示する（生徒プロファイル studyMode=son）。
+  // 機械トークンは親（このページ）が持つ: TV=SonyBridge.getStudyToken / PC=pc_server の /api/esa/ プロキシ（トークンはサーバ側だけ）。
+  // リモコンは親の DashKey から iframe の StudyKey へ渡す。動画・Quiz の決定は親へ postMessage → StudyAppOnTV を起動する。
+  var studyToken = "";
+  var studyFocused = false;
+  var studyLoadedAt = 0;
+  // TV は file:// の WebView なので Cloud Functions を直接読む（機械トークンは APK の BuildConfig）。
+  // PC は localhost 配信で CORS が通らないため、pc_server の /api/esa/ 経由（トークンはサーバ側だけ。iframe にはダミー）。
+  window.DashStudyToken = function () { return studyToken; };
+  window.DashStudyBase = function () { return window.SonyBridge && typeof SonyBridge.getStudyToken === "function" ? "" : "/api/esa"; };
+  function studyFrame() { return $("study-embed"); }
+  function studyApi() {
+    var f = studyFrame();
+    try { return f && f.contentWindow; } catch (e) { return null; }
+  }
+  function loadStudyToken() {
+    if (window.SonyBridge && typeof SonyBridge.getStudyToken === "function") {
+      try { studyToken = String(SonyBridge.getStudyToken() || "").trim(); } catch (e) { studyToken = ""; }
+    } else {
+      studyToken = "pc-proxy";
+    }
+  }
   function renderStudyHome() {
     var el = $("study-home-board");
     if (!el) return;
-    el.innerHTML = '<div class="sh-note">決定キーで StudyApp の生徒トップ（学習ダッシュボード）を、生徒プロファイルで開きます</div>' +
-      '<div class="sh-grid"><div class="sh-tile sh-home" data-open="home"><span class="sh-i">学</span><span class="sh-l">生徒トップを開く</span><span class="sh-s">生徒プロファイル</span></div></div>';
-    syncPageSel();
+    var old = studyFrame();
+    if (old) {
+      // 作り済み。再描画で作り直さない（取得・フォーカスを失わない）。ただし5分以上前の表示は読み直す（進捗が古くならないように）
+      if (Date.now() - studyLoadedAt > 300000) {
+        studyLoadedAt = Date.now();
+        studyFocused = false;
+        try { old.contentWindow.location.reload(); } catch (e) { old.src = old.src; }
+      }
+      return;
+    }
+    el.innerHTML = '<iframe id="study-embed" class="sh-embed" title="学習アプリ（生徒トップ）"></iframe>';
+    loadStudyToken();
+    if (!studyToken) {
+      el.innerHTML = '<div class="sh-note">学習アプリのトークンを取得できません</div>';
+      return;
+    }
+    studyLoadedAt = Date.now();
+    studyFrame().src = "study/index.html?embed=1#/?mode=son";
   }
+  window.addEventListener("message", function (ev) {
+    var d = ev && ev.data;
+    if (!d || d.type !== "study-open" || typeof d.route !== "string" || d.route.charAt(0) !== "/") return;
+    openStudy(null, ESA_WEB + "/", d.route);
+  });
   function pageSelEls() {
     var pp = parentPage(pageKey);
     if (pp !== "todo" && pp !== "studyHome") return [];
@@ -1966,13 +2007,28 @@ function wtColHtml(items, o) {
   // 巡回を止めた後は kioskPaused のままなので、従来は決定キーが常に「再開」に取られ、行・タイルを開けなかった（2026-12-27 v0.3.210）。
   function pageSelOwnsOk() {
     var p = parentPage(pageKey);
-    if (p !== "todo" && p !== "studyHome") return false;
+    if (p === "studyHome") return true;
+    if (p !== "todo") return false;
     return !!pageSelEls()[pageSel];
   }
   // 戻り値 true = このキーを処理した
   function pageSelKey(dir) {
     var p = parentPage(pageKey);
-    if (p !== "todo" && p !== "studyHome") return false;
+    if (p === "studyHome") {
+      var w = studyApi();
+      if (!w || !w.TvFocus || !w.StudyKey) return true;
+      if (!studyFocused) { w.TvFocus.ensureInitialFocus(); studyFocused = true; }
+      var moved = w.StudyKey(dir);
+      // 一番上で「上」→ 上のメニューへ戻る
+      if (dir === "up" && !moved) {
+        studyFocused = false;
+        uiMode = "filter";
+        filterSel = 2 + Math.max(0, PAGE_KEYS.indexOf(pageKey));
+        syncFilterUi();
+      }
+      return true;
+    }
+    if (p !== "todo") return false;
     var els = pageSelEls();
     var cols = p === "studyHome" ? 4 : 1;
     if (dir === "ok") {
@@ -4298,7 +4354,7 @@ function wtColHtml(items, o) {
       renderTodo();
       if (!todoData || Date.now() - todoLoadedAt > 2 * 60 * 1000) loadTodos();
     } else if (parent === "studyHome") {
-      $("range-line").textContent = "学習アプリ　科目を選ぶ";
+      $("range-line").textContent = "学習アプリ　生徒トップ";
       pageSel = 0;
       renderStudyHome();
     } else if (isTakumiPage(parent)) {
@@ -6146,7 +6202,7 @@ function wtColHtml(items, o) {
     prefetchWeek();
     clearKioskTimer();
     onKioskPageReady(kioskKey);
-    appLog({ event: "kiosk_on", v: "0.3.218" });
+    appLog({ event: "kiosk_on", v: "0.3.219" });
   }
   window.DashPhoneStart = function () {
     phoneWantSpeak = true;
