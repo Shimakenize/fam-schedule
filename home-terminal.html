@@ -30,7 +30,7 @@
        もともと明るい領域（タイムライン帯）と画像・天気アイコンは二重反転で元の色に戻す。 */
     html.theme-day body { filter: invert(1) hue-rotate(180deg); }
     html.theme-day.pc { background: #f5f2ed; }
-    html.theme-day #tl, html.theme-day #today-strip,
+    html.theme-day #tl, html.theme-day #today-strip, html.theme-day #study-embed, html.theme-day #todo-board,
     html.theme-day img, html.theme-day .wx-ico, html.theme-day .stg-dot {
       filter: invert(1) hue-rotate(180deg);
     }
@@ -781,8 +781,86 @@
     .td-card.opt .td-ttl { font-size: 19px; }
     .td-card.opt .td-c1 { align-items: center; }
     .td-card.sel, .sh-tile.sel { border-color: #FFC83D; box-shadow: 0 0 0 3px #fff, 0 0 0 7px #FFC83D; }
+    /* やることページ: 昼（和紙と藍）・夜（深緑と琥珀）のテーマ統一（2026-12-30） */
+    html.theme-day #todo-board {
+      background: #f6f2ea;
+      border: 1px solid #ddd3c4;
+      border-radius: 12px;
+      color: #1b1916;
+    }
+    html.theme-day #todo-board .td-date { color: #1b1916; }
+    html.theme-day #todo-board .td-left { color: #b45309; }
+    html.theme-day #todo-board .td-left.ok { color: #15803d; }
+    html.theme-day #todo-board .td-card {
+      background: #fdfbf7;
+      color: #1b1916;
+      border: 2px solid #d6cbb9;
+    }
+    html.theme-day #todo-board .td-card.done { opacity: 0.52; filter: grayscale(0.85); background: #efe9de; border-color: #ddd3c4; }
+    html.theme-day #todo-board .td-card.locked { opacity: 0.55; background: #f2ece2; }
+    html.theme-day #todo-board .td-box { border-color: #23405e; background: #fdfbf7; color: #23405e; }
+    html.theme-day #todo-board .td-tag { background: #fef3c7; color: #92400e; }
+    html.theme-day #todo-board .td-tag.lock { background: #e5dfd3; color: #5c554a; }
+    html.theme-day #todo-board .td-min { color: #23405e; }
+    html.theme-day #todo-board .td-min.run { color: #b45309; }
+    html.theme-day #todo-board .td-open { background: #23405e; color: #fff; }
+    html.theme-day #todo-board .td-ext { color: #6b6358; }
+    html.theme-day #todo-board .td-opt {
+      border: 2px dashed #6b82a8;
+      background: #edf1f7;
+    }
+    html.theme-day #todo-board .td-opt-h { color: #23405e; }
+    html.theme-day #todo-board .td-opt-b { background: #23405e; color: #fff; }
+    html.theme-day #todo-board .td-opt-n { color: #4a5d75; }
+    html.theme-day #todo-board .td-opt-l { color: #1e334a; }
+    html.theme-day #todo-board .td-card.opt {
+      background: #f9fbfe;
+      border-color: #b8c7de;
+      color: #1b1916;
+    }
+    html.theme-day #todo-board .td-card.opt.done { background: #e6ebf2; border-color: #cbd5e1; }
+    html.theme-day #todo-board .td-card.opt.locked { background: #eef2f8; }
+    html.theme-day #todo-board .td-card.sel {
+      border-color: #d97706;
+      box-shadow: 0 0 0 3px #fdfbf7, 0 0 0 6px #d97706;
+    }
+    html.theme-night #todo-board {
+      background: #0e1914;
+      border: 1px solid #25392f;
+      border-radius: 12px;
+      color: #e4ebe2;
+    }
+    html.theme-night #todo-board .td-card {
+      background: #152620;
+      color: #e4ebe2;
+      border: 2px solid #2a4136;
+    }
+    html.theme-night #todo-board .td-box { border-color: #4ade80; background: #0e1914; color: #4ade80; }
+    html.theme-night #todo-board .td-tag { background: rgba(217, 165, 91, 0.22); color: #fde68a; }
+    html.theme-night #todo-board .td-tag.lock { background: #1c2f27; color: #8a9a90; }
+    html.theme-night #todo-board .td-min { color: #9db0a4; }
+    html.theme-night #todo-board .td-min.run { color: #f0c987; }
+    html.theme-night #todo-board .td-open { background: #d9a55b; color: #14201a; }
+    html.theme-night #todo-board .td-ext { color: #8a9a90; }
+    html.theme-night #todo-board .td-opt {
+      border: 2px dashed #5d7a6c;
+      background: rgba(21, 38, 32, 0.55);
+    }
+    html.theme-night #todo-board .td-opt-h { color: #f0c987; }
+    html.theme-night #todo-board .td-opt-b { background: #d9a55b; color: #14201a; }
+    html.theme-night #todo-board .td-opt-n { color: #9db0a4; }
+    html.theme-night #todo-board .td-opt-l { color: #e4ebe2; }
+    html.theme-night #todo-board .td-card.opt {
+      background: #182c25;
+      border-color: #354f42;
+      color: #e4ebe2;
+    }
+    html.theme-night #todo-board .td-card.sel {
+      border-color: #f0c987;
+      box-shadow: 0 0 0 3px #0e1914, 0 0 0 6px #f0c987;
+    }
     .sh-note { font-size: 20px; color: var(--muted); margin-bottom: 14px; }
-    .sh-embed { flex: 1; min-height: 0; width: 100%; border: 0; border-radius: 12px; background: #f8fafc; }
+    .sh-embed { flex: 1; min-height: 0; width: 100%; border: 1px solid rgba(201,176,138,0.18); border-radius: 12px; background: transparent; }
     .sh-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr; grid-template-rows: 1fr; gap: 18px; }
     .sh-home { grid-column: 1 / -1; background: #1F2937; border: 3px solid #4b5563; }
     .sh-home .sh-l { font-size: 64px; }
@@ -2830,6 +2908,6 @@
   <div id="toast" hidden></div>
   <aside id="ev-detail" hidden></aside>
   <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
-  <script src="ht/bridge.js?v=0.3.219-bb2f5b22"></script>
+  <script src="ht/bridge.js?v=0.3.220-bb2f5b22"></script>
 </body>
 </html>

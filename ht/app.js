@@ -1984,7 +1984,18 @@ function wtColHtml(items, o) {
       return;
     }
     studyLoadedAt = Date.now();
-    studyFrame().src = "study/index.html?embed=1#/?mode=son";
+    var th = document.documentElement.classList.contains("theme-night") ? "night" : "day";
+    studyFrame().src = "study/index.html?embed=1&theme=" + th + "#/?mode=son";
+  }
+  function syncStudyTheme() {
+    var f = studyFrame();
+    if (!f) return;
+    var th = document.documentElement.classList.contains("theme-night") ? "night" : "day";
+    try {
+      if (f.contentWindow && typeof f.contentWindow.StudySetTheme === "function") {
+        f.contentWindow.StudySetTheme(th);
+      }
+    } catch (e) {}
   }
   window.addEventListener("message", function (ev) {
     var d = ev && ev.data;
@@ -6202,7 +6213,7 @@ function wtColHtml(items, o) {
     prefetchWeek();
     clearKioskTimer();
     onKioskPageReady(kioskKey);
-    appLog({ event: "kiosk_on", v: "0.3.219" });
+    appLog({ event: "kiosk_on", v: "0.3.220" });
   }
   window.DashPhoneStart = function () {
     phoneWantSpeak = true;
@@ -7364,6 +7375,7 @@ function wtColHtml(items, o) {
     if (root.classList.contains(want)) return;
     root.classList.remove("theme-day", "theme-night");
     root.classList.add(want);
+    syncStudyTheme();
   }
   function tickClock() {
     var n = new Date();
