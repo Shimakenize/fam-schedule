@@ -1809,9 +1809,12 @@ function wtColHtml(items, o) {
   ];
   var todoData = null;
   var todoLoadErr = "";
+  var todoTomorrowData = null;
+  var todoTomorrowErr = "";
   var todoLoadedAt = 0;
   var todoCbSeq = 0;
   var todoPending = {};
+  var todoOpenItems = [];
   var pageSel = 0;
   window.DashTodosDone = function (id, err, payload) {
     var cb = todoPending[id];
@@ -1830,31 +1833,60 @@ function wtColHtml(items, o) {
     appLog({ event: "todo_err", msg: todoLoadErr.slice(0, 120) });
     if (parentPage(pageKey) === "todo") renderTodo();
   }
-  function loadTodos() {
-    if (!takumiAvailable()) return;
-    if (window.SonyBridge && typeof SonyBridge.fetchTodos === "function") {
+  function todoTomorrowApply(d) {
+    if (!d || d.error || !d.items) { todoTomorrowFail((d && d.error) || "empty"); return; }
+    var expected = addDaysIso(todayStr(), 1);
+    if (d.date && d.date !== expected) {
+      todoTomorrowFail("日付不一致(" + d.date + ")・サーバ再起動が必要");
+      return;
+    }
+    todoTomorrowData = d;
+    todoTomorrowErr = "";
+    todoLoadedAt = Date.now();
+    if (parentPage(pageKey) === "todo") renderTodo();
+  }
+  function todoTomorrowFail(err) {
+    todoTomorrowErr = String(err || "fail");
+    appLog({ event: "todo_tomo_err", msg: todoTomorrowErr.slice(0, 120) });
+    if (parentPage(pageKey) === "todo") renderTodo();
+  }
+  function fetchTodosOne(dateIso, onOk, onErr) {
+    if (window.SonyBridge && (dateIso ? typeof SonyBridge.fetchTodosDate === "function" : typeof SonyBridge.fetchTodos === "function")) {
       todoCbSeq += 1;
       var id = todoCbSeq;
       var t = setTimeout(function () {
         if (!todoPending[id]) return;
         delete todoPending[id];
-        todoApplyFail("timeout");
+        onErr("timeout");
       }, 100000);
       todoPending[id] = function (err, payload) {
         clearTimeout(t);
-        if (err) todoApplyFail(err); else todoApply(payload);
+        if (err) onErr(err); else onOk(payload);
       };
-      try { SonyBridge.fetchTodos(id); } catch (e) {
+      try {
+        if (dateIso) SonyBridge.fetchTodosDate(id, dateIso);
+        else SonyBridge.fetchTodos(id);
+      } catch (e) {
         clearTimeout(t);
         delete todoPending[id];
-        todoApplyFail(String((e && e.message) || e));
+        onErr(String((e && e.message) || e));
       }
       return;
     }
-    fetch("/api/todos", { cache: "no-store" }).then(function (res) {
+    if (window.SonyBridge && typeof SonyBridge.fetchTodos === "function" && dateIso) {
+      onErr("APK更新が必要");
+      return;
+    }
+    var url = dateIso ? "/api/todos?date=" + encodeURIComponent(dateIso) : "/api/todos";
+    fetch(url, { cache: "no-store" }).then(function (res) {
       if (!res.ok) throw new Error("todos " + res.status);
       return res.json();
-    }).then(todoApply).catch(function (e) { todoApplyFail(e && e.message); });
+    }).then(onOk).catch(function (e) { onErr(e && e.message); });
+  }
+  function loadTodos() {
+    if (!takumiAvailable()) return;
+    fetchTodosOne("", todoApply, todoApplyFail);
+    fetchTodosOne(addDaysIso(todayStr(), 1), todoTomorrowApply, todoTomorrowFail);
   }
   // Study App の URL → 科目（なければ null）。/herewego1 など科目ページと、/quiz?...&subject=herewego
   function studySubjectOfUrl(url) {
@@ -1891,7 +1923,8 @@ function wtColHtml(items, o) {
     try { window.open(webUrl || ESA_WEB + (sub ? sub.p : "/"), "_blank"); } catch (e) {}
   }
   // やること／任意枠は四角いカードで並べる（2026-12-28 島田さん「任意項目と分からない。四角いカードで1ページに収めて」）
-  function todoCardHtml(t, idx, label) {
+  // 上半分を今日・明日の縦2分割、下に任意項目を表示（2026-12-30）
+  function todoCardHtml(t, label) {
     var sub = studySubjectOfUrl(t.url);
     var ext = t.url && !sub;
     var tag = "";
@@ -1901,41 +1934,80 @@ function wtColHtml(items, o) {
     if (t.running_since > 0) mins = '<span class="td-min run">⏱ 計測中</span>';
     var act = "";
     var canOpen = sub && !t.done && !t.locked;
-    if (canOpen) act = '<span class="td-open">▶ ' + esc(sub.l) + "を開く</span>";
-    else if (ext && !t.done) act = '<span class="td-ext">スマホで開く</span>';
-    return '<div class="td-card' + (t.done ? " done" : "") + (t.optional ? " opt" : "") + (t.locked ? " locked" : "") + '"' + (canOpen ? ' data-open="' + idx + '"' : "") + ">" +
+    var openAttr = "";
+    if (canOpen) {
+      openAttr = ' data-open="' + todoOpenItems.length + '"';
+      todoOpenItems.push(t);
+      act = '<span class="td-open">▶ ' + esc(sub.l) + "を開く</span>";
+    } else if (ext && !t.done) {
+      act = '<span class="td-ext">スマホで開く</span>';
+    }
+    return '<div class="td-card' + (t.done ? " done" : "") + (t.optional ? " opt" : "") + (t.locked ? " locked" : "") + '"' + openAttr + ">" +
       '<div class="td-c1"><span class="td-box">' + (t.done ? "✓" : "") + "</span>" +
       '<span class="td-ttl">' + tag + esc(label || t.title) + (t.auto ? "（自動で完了）" : "") + "</span></div>" +
       '<div class="td-c2">' + mins + act + "</div></div>";
   }
+  function todoDayPaneHtml(kind, dateIso, d, err) {
+    var badge = kind === "today" ? "今日" : "明日";
+    var cls = "td-day td-day-" + kind;
+    var stale = (d && err) ? '<span class="tk-stale">前回データ</span>' : "";
+    if (!d) {
+      var msg = err ? "取得できません（" + esc(err.slice(0, 40)) + "）" : "読み込み中…";
+      return '<div class="' + cls + '"><div class="td-head">' +
+        '<span class="td-day-badge ' + kind + '">' + badge + "</span>" +
+        '<span class="td-date">' + esc(takumiMdw(dateIso)) + "</span>" +
+        '</div><div class="td-empty">' + msg + "</div></div>";
+    }
+    var regItems = (d.items || []).filter(function (t) { return !t.optional; });
+    var left = regItems.filter(function (t) { return !t.done && !t.carried_to; }).length;
+    var leftHtml = !regItems.length
+      ? '<span class="td-left ok">予定なし</span>'
+      : (left ? '<span class="td-left">あと ' + left + " 件</span>" : '<span class="td-left ok">ぜんぶ終わり！</span>');
+    var cards = "", i;
+    for (i = 0; i < regItems.length; i++) cards += todoCardHtml(regItems[i]);
+    return '<div class="' + cls + '"><div class="td-head">' +
+      '<span class="td-day-badge ' + kind + '">' + badge + "</span>" +
+      '<span class="td-date">' + esc(takumiMdw(d.date || dateIso)) + "</span>" +
+      leftHtml + stale +
+      '</div><div class="td-grid">' + (cards || '<div class="td-empty">やることはありません</div>') + "</div></div>";
+  }
   function renderTodo() {
     var el = $("todo-board");
     if (!el) return;
-    if (!todoData) {
+    todoOpenItems = [];
+    var todayIso = todayStr();
+    var tomoIso = addDaysIso(todayIso, 1);
+    var tmr = (todoTomorrowData && todoTomorrowData.date === tomoIso) ? todoTomorrowData : null;
+    if (!todoData && !tmr) {
       el.innerHTML = '<div class="study-note">' + (todoLoadErr ? "やることを取得できません（" + esc(todoLoadErr.slice(0, 60)) + "）" : "読み込み中…") + "</div>";
       return;
     }
-    var items = todoData.items || [];
-    var left = items.filter(function (t) { return !t.done && !t.carried_to && !t.optional; }).length;   // 「時間があるなら進める事」(optional)は未完了に数えない（2026-12-28）
-    var stale = todoLoadErr ? '<span class="tk-stale">更新失敗・前回データ</span>' : "";
-    var h = '<div class="td-head"><span class="td-date">' + esc(takumiMdw(todoData.date || todayStr())) + "</span>" +
-      '<span class="td-left' + (left ? "" : " ok") + '">' + (left ? "あと " + left + " 件" : "ぜんぶ終わり！") + "</span>" + stale + "</div>";
-    var i, reg = "", opt = "", optN = 0, optDone = 0, rows = {}, order = [];
+    var h = '<div class="td-days">' +
+      todoDayPaneHtml("today", todayIso, todoData, todoLoadErr) +
+      todoDayPaneHtml("tomo", tomoIso, tmr, todoTomorrowErr) +
+      "</div>";
+    var items = (todoData && todoData.items) || [];
+    var i, j, optN = 0, optDone = 0, rows = {}, order = [];
     for (i = 0; i < items.length; i++) {
       var t = items[i];
-      if (!t.optional) { reg += todoCardHtml(t, i); continue; }
+      if (!t.optional) continue;
       optN++; if (t.done) optDone++;
       // 「理科 Unit8（光）基本の動画を見る」→ 行「理科 Unit8（光）」＋カード「基本 動画」
       var m = /^(.+?\s*Unit\s*\d+（[^）]*）)(基本|応用)の(動画|クイズ)/.exec(String(t.title || ""));
       var key = m ? m[1] : "任意";
-      if (!rows[key]) { rows[key] = ""; order.push(key); }
-      rows[key] += todoCardHtml(t, i, m ? m[2] + "　" + m[3] : t.title);
+      if (!rows[key]) { rows[key] = { items: [], allDone: true }; order.push(key); }
+      rows[key].items.push({ t: t, label: m ? m[2] + "　" + m[3] : t.title });
+      if (!t.done) rows[key].allDone = false;
     }
-    h += '<div class="td-grid">' + reg + "</div>";
-    if (optN) {
+    var visibleOrder = order.filter(function (k) { return !rows[k].allDone; });
+    if (visibleOrder.length) {
       h += '<div class="td-opt"><div class="td-opt-h"><span class="td-opt-b">任意</span>時間があるなら進める事' +
         '<span class="td-opt-n">やらなくてOK・やった分は完了に数えます　' + optDone + "/" + optN + "</span></div>";
-      for (i = 0; i < order.length; i++) h += '<div class="td-opt-row"><span class="td-opt-l">' + esc(order[i]) + '</span><div class="td-opt-cards">' + rows[order[i]] + "</div></div>";
+      for (i = 0; i < visibleOrder.length; i++) {
+        var r = rows[visibleOrder[i]], cards = "";
+        for (j = 0; j < r.items.length; j++) cards += todoCardHtml(r.items[j].t, r.items[j].label);
+        h += '<div class="td-opt-row"><span class="td-opt-l">' + esc(visibleOrder[i]) + '</span><div class="td-opt-cards">' + cards + "</div></div>";
+      }
       h += "</div>";
     }
     el.innerHTML = h;
@@ -2018,7 +2090,6 @@ function wtColHtml(items, o) {
   // 巡回を止めた後は kioskPaused のままなので、従来は決定キーが常に「再開」に取られ、行・タイルを開けなかった（2026-12-27 v0.3.210）。
   function pageSelOwnsOk() {
     var p = parentPage(pageKey);
-    if (p === "studyHome") return true;
     if (p !== "todo") return false;
     return !!pageSelEls()[pageSel];
   }
@@ -2026,18 +2097,13 @@ function wtColHtml(items, o) {
   function pageSelKey(dir) {
     var p = parentPage(pageKey);
     if (p === "studyHome") {
-      var w = studyApi();
-      if (!w || !w.TvFocus || !w.StudyKey) return true;
-      if (!studyFocused) { w.TvFocus.ensureInitialFocus(); studyFocused = true; }
-      var moved = w.StudyKey(dir);
-      // 一番上で「上」→ 上のメニューへ戻る
-      if (dir === "up" && !moved) {
-        studyFocused = false;
+      if (dir === "up") {
         uiMode = "filter";
         filterSel = 2 + Math.max(0, PAGE_KEYS.indexOf(pageKey));
         syncFilterUi();
+        return true;
       }
-      return true;
+      return false;
     }
     if (p !== "todo") return false;
     var els = pageSelEls();
@@ -2050,18 +2116,14 @@ function wtColHtml(items, o) {
         openStudy(null, ESA_WEB + "/", "/?mode=son");
       }
       else {
-        var it = todoData && todoData.items && todoData.items[n];
+        var it = todoOpenItems[n];
         var isub = it ? studySubjectOfUrl(it.url) : null;
         openStudy(isub, it && it.url, it && isub ? studyRouteOf(it, isub) : "");
       }
       return true;
     }
-    var d = { up: -cols, down: cols, left: -1, right: 1 }[dir];
-    if (p === "studyHome" && dir !== "up") return true;
+    var d = { up: -1, down: 1, left: -1, right: 1 }[dir];
     if (d === undefined) return true;
-    if (dir === "left" || dir === "right") {
-      if (cols === 1) return true;
-    }
     var nx = pageSel + d;
     if (nx < 0) {
       if (dir === "up") {
@@ -4360,10 +4422,10 @@ function wtColHtml(items, o) {
       renderWinter();
       if (!winterData || Date.now() - winterLoadedAt > 10 * 60 * 1000) loadWinter();
     } else if (parent === "todo") {
-      $("range-line").textContent = "きょうやること";
+      $("range-line").textContent = "やること（今日・明日）";
       pageSel = 0;
       renderTodo();
-      if (!todoData || Date.now() - todoLoadedAt > 2 * 60 * 1000) loadTodos();
+      if (!todoData || !todoTomorrowData || Date.now() - todoLoadedAt > 2 * 60 * 1000) loadTodos();
     } else if (parent === "studyHome") {
       $("range-line").textContent = "学習アプリ　生徒トップ";
       pageSel = 0;
@@ -6213,7 +6275,7 @@ function wtColHtml(items, o) {
     prefetchWeek();
     clearKioskTimer();
     onKioskPageReady(kioskKey);
-    appLog({ event: "kiosk_on", v: "0.3.221" });
+    appLog({ event: "kiosk_on", v: "0.3.224" });
   }
   window.DashPhoneStart = function () {
     phoneWantSpeak = true;

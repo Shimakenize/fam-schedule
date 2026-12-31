@@ -747,38 +747,45 @@
     .study-soon-day .study-task { padding: 8px 10px; }
     .study-soon-day .study-task .unit { font-size: 15px; }
     .study-note { font-size: 14px; color: var(--muted); }
-    /* やること／学習アプリ（2026-12-27） */
-    #todo-board, #study-home-board { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 14px 18px 84px; overflow: hidden; }
+    /* やること／学習アプリ（2026-12-27、2026-12-30 今日・明日縦2分割＋下に任意項目） */
+    #todo-board, #study-home-board { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 12px 16px 84px; overflow: hidden; }
+    #todo-board { gap: 10px; }
     #todo-board[hidden], #study-home-board[hidden] { display: none; }
-    .td-head { display: flex; align-items: baseline; gap: 18px; margin-bottom: 10px; }
-    .td-date { font-size: 30px; font-weight: 800; color: var(--text); }
-    .td-left { font-size: 30px; font-weight: 800; color: #fbbf24; }
+    .td-days { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .td-day { min-width: 0; min-height: 0; display: flex; flex-direction: column; padding: 10px 12px; border-radius: 14px; border: 2px solid rgba(255,255,255,.12); background: rgba(255,255,255,.04); overflow: hidden; }
+    .td-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; flex: 0 0 auto; }
+    .td-day-badge { padding: 2px 10px; border-radius: 8px; font-size: 16px; font-weight: 800; letter-spacing: 0.04em; flex: 0 0 auto; }
+    .td-day-badge.today { background: #1F8A70; color: #fff; }
+    .td-day-badge.tomo { background: #475569; color: #fff; }
+    .td-date { font-size: 25px; font-weight: 800; color: var(--text); }
+    .td-left { margin-left: auto; font-size: 23px; font-weight: 800; color: #fbbf24; white-space: nowrap; }
     .td-left.ok { color: #4ade80; }
-    .td-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 4px 10px; }
-    .td-card { display: flex; flex-direction: column; justify-content: space-between; gap: 6px; min-height: 84px; padding: 10px 12px; border-radius: 12px; background: #EEF3F1; color: #1F2933; border: 3px solid transparent; }
+    .td-empty { font-size: 17px; color: var(--muted); padding: 12px 4px; }
+    .td-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-content: start; flex: 1; min-height: 0; overflow: hidden; }
+    .td-card { display: flex; flex-direction: column; justify-content: space-between; gap: 5px; min-height: 74px; padding: 8px 10px; border-radius: 10px; background: #EEF3F1; color: #1F2933; border: 2px solid transparent; min-width: 0; }
     .td-card.done { opacity: 0.45; filter: grayscale(1); }
     .td-card.done .td-ttl { text-decoration: line-through; }
     .td-card.locked { opacity: 0.5; }
-    .td-c1 { display: flex; align-items: flex-start; gap: 10px; }
-    .td-c2 { display: flex; align-items: center; justify-content: flex-end; gap: 10px; min-height: 0; }
-    .td-box { flex: 0 0 28px; height: 28px; border-radius: 7px; border: 3px solid #1F8A70; background: #fff; color: #1F8A70; font-size: 21px; font-weight: 900; line-height: 22px; text-align: center; }
-    .td-ttl { flex: 1; font-size: 20px; font-weight: 700; line-height: 1.25; }
-    .td-tag { display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: 6px; background: #FFE7C2; color: #7A3E00; font-size: 14px; font-weight: 700; }
+    .td-c1 { display: flex; align-items: flex-start; gap: 8px; }
+    .td-c2 { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-height: 0; }
+    .td-box { flex: 0 0 24px; height: 24px; border-radius: 6px; border: 2.5px solid #1F8A70; background: #fff; color: #1F8A70; font-size: 18px; font-weight: 900; line-height: 19px; text-align: center; }
+    .td-ttl { flex: 1; min-width: 0; font-size: 18px; font-weight: 700; line-height: 1.24; overflow-wrap: anywhere; }
+    .td-tag { display: inline-block; margin-right: 5px; padding: 0 5px; border-radius: 5px; background: #FFE7C2; color: #7A3E00; font-size: 13px; font-weight: 700; }
     .td-tag.lock { background: #E2E8F0; color: #475569; }
-    .td-min { font-size: 15px; font-weight: 700; color: #1F4F3E; }
+    .td-min { font-size: 14px; font-weight: 700; color: #1F4F3E; white-space: nowrap; }
     .td-min.run { color: #B25A00; }
-    .td-open { padding: 3px 12px; border-radius: 9px; background: #1F8A70; color: #fff; font-size: 17px; font-weight: 800; white-space: nowrap; }
-    .td-ext { font-size: 14px; color: #64748b; white-space: nowrap; }
-    /* 任意枠（時間があるなら進める事）: 通常のカードと色・枠で区別（青紫の破線枠・カードも青紫系） */
-    .td-opt { margin: 10px 10px 0; padding: 8px 12px 10px; border: 3px dashed #8B9CF7; border-radius: 16px; background: rgba(139,156,247,.10); }
-    .td-opt-h { display: flex; align-items: baseline; gap: 12px; font-size: 24px; font-weight: 800; color: #C7D0FF; margin-bottom: 6px; }
-    .td-opt-b { padding: 0 12px; border-radius: 8px; background: #6D7DF0; color: #fff; font-size: 18px; font-weight: 800; }
-    .td-opt-n { margin-left: auto; font-size: 16px; font-weight: 700; color: #AEB9F5; }
-    .td-opt-row { display: grid; grid-template-columns: 250px 1fr; gap: 8px; align-items: stretch; margin-top: 6px; }
-    .td-opt-l { display: flex; align-items: center; font-size: 20px; font-weight: 800; color: #E5E9FF; line-height: 1.2; }
-    .td-opt-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-    .td-card.opt { background: #E7EAFE; min-height: 54px; padding: 6px 10px; border-color: #B6C0FA; flex-direction: row; align-items: center; justify-content: space-between; }
-    .td-card.opt .td-ttl { font-size: 19px; }
+    .td-open { padding: 2px 10px; border-radius: 8px; background: #1F8A70; color: #fff; font-size: 15px; font-weight: 800; white-space: nowrap; }
+    .td-ext { font-size: 13px; color: #64748b; white-space: nowrap; }
+    /* 任意枠（時間があるなら進める事）: 下段全幅。通常のカードと色・枠で区別（破線枠） */
+    .td-opt { flex: 0 0 auto; margin: 0; padding: 7px 12px 9px; border: 3px dashed #8B9CF7; border-radius: 14px; background: rgba(139,156,247,.10); }
+    .td-opt-h { display: flex; align-items: baseline; gap: 10px; font-size: 21px; font-weight: 800; color: #C7D0FF; margin-bottom: 5px; }
+    .td-opt-b { padding: 0 10px; border-radius: 7px; background: #6D7DF0; color: #fff; font-size: 16px; font-weight: 800; }
+    .td-opt-n { margin-left: auto; font-size: 15px; font-weight: 700; color: #AEB9F5; }
+    .td-opt-row { display: grid; grid-template-columns: 235px 1fr; gap: 8px; align-items: stretch; margin-top: 5px; }
+    .td-opt-l { display: flex; align-items: center; font-size: 18px; font-weight: 800; color: #E5E9FF; line-height: 1.2; }
+    .td-opt-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    .td-card.opt { background: #E7EAFE; min-height: 48px; padding: 5px 9px; border-color: #B6C0FA; flex-direction: row; align-items: center; justify-content: space-between; }
+    .td-card.opt .td-ttl { font-size: 17px; }
     .td-card.opt .td-c1 { align-items: center; }
     .td-card.sel, .sh-tile.sel { border-color: #FFC83D; box-shadow: 0 0 0 3px #fff, 0 0 0 7px #FFC83D; }
     /* やることページ: 昼（和紙と藍）・夜（深緑と琥珀）のテーマ統一（2026-12-30） */
@@ -788,9 +795,20 @@
       border-radius: 12px;
       color: #1b1916;
     }
+    html.theme-day #todo-board .td-day-today {
+      background: #fcfaf5;
+      border-color: #c8bca8;
+    }
+    html.theme-day #todo-board .td-day-tomo {
+      background: #f1ece2;
+      border-color: #d6cbb9;
+    }
+    html.theme-day #todo-board .td-day-badge.today { background: #23405e; color: #fff; }
+    html.theme-day #todo-board .td-day-badge.tomo { background: #6b7280; color: #fff; }
     html.theme-day #todo-board .td-date { color: #1b1916; }
     html.theme-day #todo-board .td-left { color: #b45309; }
     html.theme-day #todo-board .td-left.ok { color: #15803d; }
+    html.theme-day #todo-board .td-empty { color: #6b6358; }
     html.theme-day #todo-board .td-card {
       background: #fdfbf7;
       color: #1b1916;
@@ -830,6 +848,17 @@
       border-radius: 12px;
       color: #e4ebe2;
     }
+    html.theme-night #todo-board .td-day-today {
+      background: #12211b;
+      border-color: #2f4b3e;
+    }
+    html.theme-night #todo-board .td-day-tomo {
+      background: #101d18;
+      border-color: #24392f;
+    }
+    html.theme-night #todo-board .td-day-badge.today { background: #d9a55b; color: #14201a; }
+    html.theme-night #todo-board .td-day-badge.tomo { background: #2c463b; color: #cfe0d6; }
+    html.theme-night #todo-board .td-empty { color: #8a9a90; }
     html.theme-night #todo-board .td-card {
       background: #152620;
       color: #e4ebe2;
@@ -2908,6 +2937,6 @@
   <div id="toast" hidden></div>
   <aside id="ev-detail" hidden></aside>
   <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
-  <script src="ht/bridge.js?v=0.3.221-bb2f5b22"></script>
+  <script src="ht/bridge.js?v=0.3.224-bb2f5b22"></script>
 </body>
 </html>
