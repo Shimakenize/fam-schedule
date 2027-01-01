@@ -1944,24 +1944,23 @@ function wtColHtml(items, o) {
     if (/^(?:保健|保体)/.test(title)) return { k: "hok", l: "保体" };
     return null;
   }
-  // 科目グループ順: 主要5教科（国・数・英・理・社）→ 副教科（音・美・保・技）→ その他
+  // 科目グループ順（2027-01-02 島田さん指定）: 英検 → 英語・数学・国語・理科・社会 → 音楽・美術・技術家庭・保健体育 → その他
   var TODO_SUBJ_ORDER = [
-    { k: "kok", l: "国語", cat: "主要5教科" },
-    { k: "sug", l: "数学", cat: "主要5教科" },
+    { k: "eiken", l: "英検", cat: "" },
     { k: "eng", l: "英語", cat: "主要5教科" },
+    { k: "sug", l: "数学", cat: "主要5教科" },
+    { k: "kok", l: "国語", cat: "主要5教科" },
     { k: "rik", l: "理科", cat: "主要5教科" },
     { k: "sha", l: "社会", cat: "主要5教科" },
     { k: "ong", l: "音楽", cat: "副教科" },
     { k: "bij", l: "美術", cat: "副教科" },
-    { k: "hok", l: "保体", cat: "副教科" },
     { k: "gik", l: "技家", cat: "副教科" },
+    { k: "hok", l: "保体", cat: "副教科" },
     { k: "other", l: "その他", cat: "" }
   ];
   function todoGroupKey(t) {
     var sm = todoSubjMeta(t, studySubjectOfUrl(t && t.url));
-    if (!sm) return "other";
-    if (sm.k === "eiken") return "eng";
-    return sm.k;
+    return sm ? sm.k : "other";
   }
   function todoUnitMeta(title) {
     var m = /(物理|化学|生物|地学|地理|歴史|公民)?\s*(Unit\s*(\d+)|Special(?:\s*(\d+))?)/i.exec(String(title || ""));
