@@ -1924,12 +1924,126 @@ function wtColHtml(items, o) {
   }
   // やること／任意枠は四角いカードで並べる（2026-12-28 島田さん「任意項目と分からない。四角いカードで1ページに収めて」）
   // 上半分を今日・明日の縦2分割、下に任意項目を表示（2026-12-30）
+  // 科目・Unit・種別をカラーコーディングして一目で判別できるようにする（2027-01-01）
+  function todoSubjMeta(t, sub) {
+    var title = String((t && t.title) || "");
+    var url = String((t && t.url) || "");
+    if (sub) {
+      var shortLabel = sub.k === "gik" ? "技家" : (sub.k === "hok" ? "保体" : sub.l);
+      return { k: sub.k, l: shortLabel };
+    }
+    if (/英検|単語帳/.test(title) || url.indexOf("Simpleflashcard") >= 0) return { k: "eiken", l: "英検" };
+    if (/^(?:英語|英語の)/.test(title)) return { k: "eng", l: "英語" };
+    if (/^(?:数学|数学の)/.test(title)) return { k: "sug", l: "数学" };
+    if (/^(?:国語|国語の)/.test(title)) return { k: "kok", l: "国語" };
+    if (/^(?:理科|理科の)/.test(title)) return { k: "rik", l: "理科" };
+    if (/^(?:社会|社会の)/.test(title)) return { k: "sha", l: "社会" };
+    if (/^(?:音楽|音楽の)/.test(title)) return { k: "ong", l: "音楽" };
+    if (/^(?:美術|美術の)/.test(title)) return { k: "bij", l: "美術" };
+    if (/^(?:技術|技家)/.test(title)) return { k: "gik", l: "技家" };
+    if (/^(?:保健|保体)/.test(title)) return { k: "hok", l: "保体" };
+    return null;
+  }
+  // 科目グループ順: 主要5教科（国・数・英・理・社）→ 副教科（音・美・保・技）→ その他
+  var TODO_SUBJ_ORDER = [
+    { k: "kok", l: "国語", cat: "主要5教科" },
+    { k: "sug", l: "数学", cat: "主要5教科" },
+    { k: "eng", l: "英語", cat: "主要5教科" },
+    { k: "rik", l: "理科", cat: "主要5教科" },
+    { k: "sha", l: "社会", cat: "主要5教科" },
+    { k: "ong", l: "音楽", cat: "副教科" },
+    { k: "bij", l: "美術", cat: "副教科" },
+    { k: "hok", l: "保体", cat: "副教科" },
+    { k: "gik", l: "技家", cat: "副教科" },
+    { k: "other", l: "その他", cat: "" }
+  ];
+  function todoGroupKey(t) {
+    var sm = todoSubjMeta(t, studySubjectOfUrl(t && t.url));
+    if (!sm) return "other";
+    if (sm.k === "eiken") return "eng";
+    return sm.k;
+  }
+  function todoUnitMeta(title) {
+    var m = /(物理|化学|生物|地学|地理|歴史|公民)?\s*(Unit\s*(\d+)|Special(?:\s*(\d+))?)/i.exec(String(title || ""));
+    if (!m) return null;
+    var field = m[1] || "";
+    var isSp = /^Special/i.test(m[2]);
+    var label;
+    var cls;
+    if (isSp) {
+      label = field + "Special" + (m[4] ? " " + m[4] : "");
+      cls = "td-u-sp";
+    } else {
+      var num = parseInt(m[3], 10) || 0;
+      label = field ? (field + "Unit" + num) : ("Unit " + num);
+      cls = "td-u-" + (num % 6);
+    }
+    return { label: label, cls: cls };
+  }
+  function todoKindMeta(t) {
+    var title = String((t && t.title) || "");
+    var url = String((t && t.url) || "");
+    if (/単語帳/.test(title) || url.indexOf("Simpleflashcard") >= 0) return { k: "vocab", l: "■ 単語帳" };
+    if (/紙テスト/.test(title)) return { k: "paper", l: "■ 紙テスト" };
+    if (/復習テスト/.test(title) || /[?&]review=/.test(url)) return { k: "review", l: "★ 復習テスト" };
+    if (/補習|誤答動画/.test(title) || /video=review-/.test(url)) return { k: "remedial", l: "▶ 補習動画" };
+    if (/動画/.test(title) || /[?&]video=/.test(url)) return { k: "video", l: "▶ 動画" };
+    if (/ノック/.test(title) || /knock/i.test(url)) return { k: "knock", l: "◆ ノック" };
+    if (/クイズ|確認テスト/.test(title) || url.indexOf("/quiz") >= 0) return { k: "quiz", l: "◆ クイズ" };
+    return null;
+  }
+  function todoCleanTitle(title, hasSubj, hasUnit, hasKind) {
+    var raw = String(title || "").trim();
+    if (!hasSubj && !hasUnit && !hasKind) return raw;
+    var s = raw;
+    // 「理科の動画「補習1 — 物理Unit9 まちがい直し（...）」を見る」→「補習1 — まちがい直し（...）」
+    var mv = /^(?:英語|数学|国語|理科|社会|音楽|技術家庭|保健体育)の動画「(.+?)」を見る$/.exec(s);
+    if (mv) {
+      s = mv[1];
+      if (hasUnit) {
+        s = s.replace(/(?:物理|化学|生物|地学|地理|歴史|公民)?\s*(?:Unit\s*\d+|Special(?:\s*\d+)?)\s*/i, "");
+      }
+      return s.trim() || raw;
+    }
+    if (hasSubj) {
+      s = s.replace(/^(?:英語|数学|国語|理科|社会|音楽|技術家庭|技家|保健体育|保体)\s*/, "");
+    }
+    if (hasUnit) {
+      s = s.replace(/^(?:物理|化学|生物|地学|地理|歴史|公民)?\s*(?:Unit\s*\d+|Special(?:\s*\d+)?)\s*/i, "");
+    }
+    if (hasKind) {
+      s = s.replace(/^動画\s*[:：]\s*/, "");
+      var mq = /^「(.+?)」(?:の)?(?:動画を見る|クイズを実施する|を実施する)$/.exec(s);
+      if (mq) s = mq[1];
+      else s = s.replace(/(?:の)?(?:動画を見る|クイズを実施する|を実施する)$/, "");
+    }
+    s = s.trim();
+    return s || raw;
+  }
+  function todoEstMin(t) {
+    var v = Number(t && (t.est_min != null ? t.est_min : t.estMin));
+    if (v > 0) return Math.round(v);
+    if (t && t.daily && /英検|単語帳/.test(String(t.title || ""))) return 15;
+    return 0;
+  }
   function todoCardHtml(t, label) {
     var sub = studySubjectOfUrl(t.url);
     var ext = t.url && !sub;
-    var tag = "";
-    if (t.from) tag += '<span class="td-tag">' + esc(t.from.slice(5).replace("-", "/")) + "から</span>";
-    if (t.locked) tag += '<span class="td-tag lock">🔒</span>';
+    var sm = todoSubjMeta(t, sub);
+    var um = t.optional ? null : todoUnitMeta(t.title);
+    var km = todoKindMeta(t);
+    var est = todoEstMin(t);
+    var subjCls = sm ? (" td-s-" + sm.k) : "";
+    var pills = "";
+    if (t.from) pills += '<span class="td-tag">' + esc(t.from.slice(5).replace("-", "/")) + "から</span>";
+    if (t.locked) pills += '<span class="td-tag lock">🔒</span>';
+    if (!t.optional && sm) pills += '<span class="td-p-subj">' + esc(sm.l) + "</span>";
+    if (um) pills += '<span class="td-p-unit ' + um.cls + '">' + esc(um.label) + "</span>";
+    if (km) pills += '<span class="td-p-kind td-k-' + km.k + '">' + esc(km.l) + "</span>";
+    var dispTitle = label
+      ? (t.optional ? String(label).replace(/\s*(?:動画|クイズ)\s*$/, "").trim() || label : label)
+      : todoCleanTitle(t.title, !!sm, !!um, !!km);
+    var estHtml = est ? '<span class="td-est">' + (t.optional ? est + "分" : "⏱ 見積 " + est + "分") + "</span>" : "";
     var mins = t.minutes ? '<span class="td-min">記録 ' + t.minutes + " 分</span>" : "";
     if (t.running_since > 0) mins = '<span class="td-min run">⏱ 計測中</span>';
     var act = "";
@@ -1942,10 +2056,12 @@ function wtColHtml(items, o) {
     } else if (ext && !t.done) {
       act = '<span class="td-ext">スマホで開く</span>';
     }
-    return '<div class="td-card' + (t.done ? " done" : "") + (t.optional ? " opt" : "") + (t.locked ? " locked" : "") + '"' + openAttr + ">" +
+    var metaHtml = pills ? '<div class="td-meta">' + pills + "</div>" : "";
+    return '<div class="td-card' + subjCls + (t.done ? " done" : "") + (t.optional ? " opt" : "") + (t.locked ? " locked" : "") + '"' + openAttr + ">" +
       '<div class="td-c1"><span class="td-box">' + (t.done ? "✓" : "") + "</span>" +
-      '<span class="td-ttl">' + tag + esc(label || t.title) + (t.auto ? "（自動で完了）" : "") + "</span></div>" +
-      '<div class="td-c2">' + mins + act + "</div></div>";
+      '<div class="td-body">' + metaHtml +
+      '<span class="td-ttl">' + esc(dispTitle) + (t.auto ? "（自動で完了）" : "") + "</span></div></div>" +
+      '<div class="td-c2"><span class="td-c2-l">' + estHtml + mins + "</span>" + act + "</div></div>";
   }
   function todoDayPaneHtml(kind, dateIso, d, err) {
     var badge = kind === "today" ? "今日" : "明日";
@@ -1960,16 +2076,59 @@ function wtColHtml(items, o) {
     }
     var regItems = (d.items || []).filter(function (t) { return !t.optional; });
     var left = regItems.filter(function (t) { return !t.done && !t.carried_to; }).length;
+    var totEst = 0, leftEst = 0, k;
+    for (k = 0; k < regItems.length; k++) {
+      var m = todoEstMin(regItems[k]);
+      totEst += m;
+      if (!regItems[k].done && !regItems[k].carried_to) leftEst += m;
+    }
+    var headEstHtml = totEst
+      ? '<span class="td-head-est' + (leftEst ? "" : " ok") + '">⏱ 見積 <b>' + leftEst + "</b>/" + totEst + "分</span>"
+      : "";
     var leftHtml = !regItems.length
       ? '<span class="td-left ok">予定なし</span>'
       : (left ? '<span class="td-left">あと ' + left + " 件</span>" : '<span class="td-left ok">ぜんぶ終わり！</span>');
-    var cards = "", i;
-    for (i = 0; i < regItems.length; i++) cards += todoCardHtml(regItems[i]);
+    var buckets = {}, i, j;
+    for (i = 0; i < regItems.length; i++) {
+      var gk = todoGroupKey(regItems[i]);
+      if (!buckets[gk]) buckets[gk] = [];
+      buckets[gk].push(regItems[i]);
+    }
+    var groupsHtml = "";
+    for (i = 0; i < TODO_SUBJ_ORDER.length; i++) {
+      var def = TODO_SUBJ_ORDER[i];
+      var list = buckets[def.k];
+      if (!list || !list.length) continue;
+      // 同一科目内は未完了を上、完了済みを下（元の順を保持）
+      var active = list.filter(function (t) { return !t.done; });
+      var done = list.filter(function (t) { return t.done; });
+      var ordered = active.concat(done);
+      var gLeft = ordered.filter(function (t) { return !t.done && !t.carried_to; }).length;
+      var gTotEst = 0, gLeftEst = 0;
+      var cards = "";
+      for (j = 0; j < ordered.length; j++) {
+        var gm = todoEstMin(ordered[j]);
+        gTotEst += gm;
+        if (!ordered[j].done && !ordered[j].carried_to) gLeftEst += gm;
+        cards += todoCardHtml(ordered[j]);
+      }
+      var gEstHtml = gTotEst
+        ? '<span class="td-grp-est' + (gLeftEst ? "" : " ok") + '">見積 ' + gLeftEst + "/" + gTotEst + "分</span>"
+        : "";
+      var cntHtml = gLeft
+        ? '<span class="td-grp-cnt">あと ' + gLeft + " 件</span>"
+        : '<span class="td-grp-cnt ok">✓ 完了</span>';
+      groupsHtml += '<div class="td-grp td-s-' + def.k + '">' +
+        '<div class="td-grp-h"><span class="td-grp-name">' + esc(def.l) + "</span>" +
+        (def.cat ? '<span class="td-grp-cat">' + esc(def.cat) + "</span>" : "") +
+        '<span class="td-grp-r">' + gEstHtml + cntHtml + "</span></div>" +
+        '<div class="td-grid">' + cards + "</div></div>";
+    }
     return '<div class="' + cls + '"><div class="td-head">' +
       '<span class="td-day-badge ' + kind + '">' + badge + "</span>" +
       '<span class="td-date">' + esc(takumiMdw(d.date || dateIso)) + "</span>" +
-      leftHtml + stale +
-      '</div><div class="td-grid">' + (cards || '<div class="td-empty">やることはありません</div>') + "</div></div>";
+      '<span class="td-head-r">' + headEstHtml + leftHtml + stale + "</span>" +
+      '</div><div class="td-groups">' + (groupsHtml || '<div class="td-empty">やることはありません</div>') + "</div></div>";
   }
   function renderTodo() {
     var el = $("todo-board");
@@ -2004,9 +2163,20 @@ function wtColHtml(items, o) {
       h += '<div class="td-opt"><div class="td-opt-h"><span class="td-opt-b">任意</span>時間があるなら進める事' +
         '<span class="td-opt-n">やらなくてOK・やった分は完了に数えます　' + optDone + "/" + optN + "</span></div>";
       for (i = 0; i < visibleOrder.length; i++) {
-        var r = rows[visibleOrder[i]], cards = "";
+        var rowKey = visibleOrder[i];
+        var r = rows[rowKey], cards = "";
         for (j = 0; j < r.items.length; j++) cards += todoCardHtml(r.items[j].t, r.items[j].label);
-        h += '<div class="td-opt-row"><span class="td-opt-l">' + esc(visibleOrder[i]) + '</span><div class="td-opt-cards">' + cards + "</div></div>";
+        var firstT = r.items[0] && r.items[0].t;
+        var optSm = todoSubjMeta(firstT, firstT && studySubjectOfUrl(firstT.url));
+        var optUm = todoUnitMeta(rowKey);
+        var optRest = rowKey;
+        if (optSm) optRest = optRest.replace(/^(?:英語|数学|国語|理科|社会|音楽|技術家庭|技家|保健体育|保体)\s*/, "");
+        if (optUm) optRest = optRest.replace(/^(?:物理|化学|生物|地学|地理|歴史|公民)?\s*(?:Unit\s*\d+|Special(?:\s*\d+)?)\s*/i, "");
+        optRest = optRest.replace(/^（(.+)）$/, "$1").trim();
+        var optLabelHtml = (optSm ? '<span class="td-p-subj td-s-' + optSm.k + '">' + esc(optSm.l) + "</span>" : "") +
+          (optUm ? '<span class="td-p-unit ' + optUm.cls + '">' + esc(optUm.label) + "</span>" : "") +
+          (optRest ? '<span>' + esc(optRest) + "</span>" : (!optSm && !optUm ? esc(rowKey) : ""));
+        h += '<div class="td-opt-row"><span class="td-opt-l">' + optLabelHtml + '</span><div class="td-opt-cards">' + cards + "</div></div>";
       }
       h += "</div>";
     }
