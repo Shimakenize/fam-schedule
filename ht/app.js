@@ -2181,7 +2181,36 @@ function wtColHtml(items, o) {
     }
     el.innerHTML = h;
     syncPageSel();
+    fitTodoColumns();
+    requestAnimationFrame(fitTodoColumns);
+    setTimeout(fitTodoColumns, 400);
   }
+  // 件数に応じて列ごとにカードの大きさを変え、1画面に収める（2027-01-02 島田さん）。
+  // 件数が少ない列は等倍のまま。収まらない列だけ zoom で縮め、縮みすぎる（読めない）ときは3列並びにして縮み幅を抑える。
+  function fitTodoColumns() {
+    var groups = document.querySelectorAll("#todo-board .td-groups");
+    for (var i = 0; i < groups.length; i++) {
+      var g = groups[i];
+      if (!g.clientHeight) continue; // 非表示中は測れない（表示時の再描画で測る）
+      var fit = function (cols) {
+        g.classList.toggle("td-cols3", cols === 3);
+        g.style.zoom = "1";
+        var z = 1;
+        for (var n = 0; n < 6; n++) {
+          if (g.scrollHeight <= g.clientHeight + 1) break;
+          z = Math.max(0.4, z * (g.clientHeight / g.scrollHeight) * 0.985);
+          g.style.zoom = String(z);
+        }
+        return g.scrollHeight <= g.clientHeight + 1 ? z : z * 0.9;
+      };
+      var z2 = fit(2);
+      if (z2 < 0.78) {
+        var z3 = fit(3);
+        if (z3 <= z2) fit(2);
+      }
+    }
+  }
+  window.addEventListener("resize", function () { fitTodoColumns(); });
   // 学習アプリページ = StudyApp の生徒トップの中身を、この枠に直接出す（2026-12-30 島田さん指示。中継の1枚はやめた）。
   // web/study/ は StudyAppOnTV（shared/）のコピーを ?embed=1 で iframe 表示する（生徒プロファイル studyMode=son）。
   // 機械トークンは親（このページ）が持つ: TV=SonyBridge.getStudyToken / PC=pc_server の /api/esa/ プロキシ（トークンはサーバ側だけ）。
